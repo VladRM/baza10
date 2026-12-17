@@ -43,7 +43,7 @@ Necesită Node.js și npm. Nu există variabile de mediu sau servicii externe.
 
 1. Ecranul de titlu → **START**.
 2. Pe pad-ul 3D apasă și trage un dreptunghi de **minim 2×2**. Poți porni din orice colț: dreptunghiul crește în orice direcție.
-3. Panoul cu tinta arata inmultirea in timp real, `rânduri × pe rând = total`.
+3. Langa dreptunghi vezi in timp real `rânduri × pe rând = total`.
 4. Cardul de obiectiv arată ținta valului (ex. „Vin 18 extratereștri!”) și progresul.
 5. Cand totalul e exact, elibereaza butonul sau ridica degetul. Robotii pornesc automat dupa ~0,4 s.
 6. Fiecare robot poate opri un extraterestru. Robotii in plus apar pe rosu. Daca raman fara tinta la expirarea timpului, consuma scutul. Corecteaza dreptunghiul pana atunci pentru a evita penalizarea. Daca nu ai desenat nimic, extraterestrii lovesc scutul.
@@ -109,7 +109,7 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 ### In-game HUD
 - **Top bar:** brand compact + pill-uri `VAL` și `SCOR`.
 - **Card de obiectiv** (stanga sus) cu tinta, timpul ramas, numarul de roboti si scutul. Cronometrul se coloreaza in ultimele 4 secunde.
-- **In acelasi panou** apar indicatiile de desen, ecuatia si rezultatul valului. Pe ecrane inguste, panoul sta deasupra pistei. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
+- **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
 - **Anunț de val:** cardul de obiectiv face un „pop”, fără banner suprapus peste joc.
 
 ### Ecranul de final
@@ -135,6 +135,7 @@ gamath/
 │  ├─ game/
 │  │  ├─ approach.ts     # avansul extraterestrilor pe pista
 │  │  ├─ attack.ts       # pozitiile de atac si sincronizarea salvei
+│  │  ├─ music.ts        # tema ambientala in 16 masuri
 │  │  ├─ sound.ts        # efecte sintetizate cu Web Audio si controlul sunetului
 │  │  ├─ scoring.ts      # punctaj, bonus de timp si costul surplusului
 │  │  ├─ timeline.ts     # ceasul jocului, atacuri si tranzitii
@@ -169,7 +170,7 @@ gamath/
 
 ## 8. Persistență
 
-Butonul cu difuzor din joc activeaza sau opreste efectele sonore. Preferinta se pastreaza in `localStorage` cand browserul permite acest lucru.
+Nota muzicala controleaza muzica de fundal, iar difuzorul controleaza efectele sonore. Cele doua preferinte se pastreaza separat in `localStorage` cand browserul permite acest lucru.
 
 ---
 
@@ -178,7 +179,7 @@ Butonul cu difuzor din joc activeaza sau opreste efectele sonore. Preferinta se 
 - Fără persistență a scorului / progresului.
 - Doar înmulțirea: adunarea, scăderea și împărțirea simplă nu au încă moduri dedicate.
 - Pe telefoanele mici, celulele sunt mai greu de selectat cu degetul.
-- Efectele de joc sunt sintetizate local, fara muzica de fundal.
+- Muzica si efectele sunt sintetizate local prin Web Audio.
 - Numerele prime nu pot fi ținte în mecanica actuală.
 - Testele automate acopera grila, redimensionarea, scorul si ceasul jocului. Verificarea vizuala si cea a interactiunilor se fac in browser.
 - Modelele 3D sunt procedurale și minimaliste; pot fi înlocuite cu modele mai detaliate.

@@ -33,7 +33,13 @@
               <span class="time-badge" title="Bonus de timp pentru un raspuns exact"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M9 0 1 11h6l-1 9L16 7h-6l1-7Z"/></svg><span id="time-bonus">+120</span></span>
             </div>
             <div class="game-actions">
-              <button id="sound-btn" aria-label="Sunet" aria-pressed="true">
+              <button id="music-btn" aria-label="Muzica" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 5v10a4 3.25 0 1 0 2 3V9l9-2v6a4 3.25 0 1 0 2 3V2Z"/>
+                  <path class="sound-off" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button id="sound-btn" aria-label="Efecte sonore" aria-pressed="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M2 9h4l6-5v16l-6-5H2z"/>
                   <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -68,17 +74,20 @@
             <div class="shield-bar"><div id="shield-fill" class="shield-fill"></div><div id="shield-risk"></div></div>
             <span id="shield-text" class="shield-text">100%</span>
           </div>
-          <div id="readout" role="status" aria-atomic="true">
-            <div id="equation" class="equation hidden">
-              <span id="eq-rows">–</span>
-              <span class="eq-op">×</span>
-              <span id="eq-cols">–</span>
-              <span class="eq-op">=</span>
-              <span id="eq-total">0</span>
-            </div>
-            <div id="objective-hint"></div>
-            <div id="feedback" class="feedback hidden"></div>
+        </div>
+        <div id="dimensions" aria-hidden="true" hidden>
+          <span id="height-count"></span><span id="width-count"></span>
+        </div>
+        <div id="readout" role="status" aria-atomic="true">
+          <div id="equation" class="equation hidden">
+            <span id="eq-rows">–</span>
+            <span class="eq-op">×</span>
+            <span id="eq-cols">–</span>
+            <span class="eq-op">=</span>
+            <span id="eq-total">0</span>
           </div>
+          <div id="objective-hint"></div>
+          <div id="feedback" class="feedback hidden"></div>
         </div>
 
         <dialog id="pause-dialog" aria-labelledby="pause-heading">

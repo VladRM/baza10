@@ -111,16 +111,23 @@ function screenShake(amount = 0.35, duration = 180) {
   ctx.camera.userData.shakeUntil = timeline.now + duration;
 }
 
+const musicButton = document.getElementById('music-btn')!;
 const soundButton = document.getElementById('sound-btn')!;
-function updateSoundButton() {
+function updateAudioButtons() {
   soundButton.setAttribute('aria-pressed', String(!sound.muted));
-  soundButton.title = sound.muted ? 'Porneste sunetul' : 'Opreste sunetul';
+  soundButton.title = sound.muted ? 'Porneste efectele sonore' : 'Opreste efectele sonore';
+  musicButton.setAttribute('aria-pressed', String(!sound.musicMuted));
+  musicButton.title = sound.musicMuted ? 'Porneste muzica' : 'Opreste muzica';
 }
+musicButton.addEventListener('click', () => {
+  sound.toggleMusic();
+  updateAudioButtons();
+});
 soundButton.addEventListener('click', () => {
   sound.toggle();
-  updateSoundButton();
+  updateAudioButtons();
 });
-updateSoundButton();
+updateAudioButtons();
 
 function setShield(value: number) {
   state.shield = clamp(value, 0, 100);
@@ -132,6 +139,7 @@ function setShield(value: number) {
 function updateComboBadge() {
   if (state.combo >= 2) {
     const mult = comboMultiplier(state.combo);
+    comboBadgeEl.dataset.multiplier = '×' + mult;
     comboBadgeEl.textContent = `COMBO x${mult}`;
     comboBadgeEl.classList.remove('hidden');
   } else {
@@ -291,14 +299,14 @@ function syncUI() {
   shieldRiskEl.style.width = risk + '%';
   objectiveCardEl.classList.toggle('at-risk', risk > 0);
   shieldTextEl.textContent = risk ? `${state.shield}% → ${state.shield - risk}%` : `${state.shield}%`;
-  let hint = `Ai nevoie de exact ${target} roboti. Trage pe diagonala.`;
+  let hint = `Trage pe diagonala pentru ${target} roboti.`;
   if (incomplete) {
     hint = draft.rows === 1 && draft.cols === 1 ? 'Trage pe diagonala.'
       : draft.rows === 1 ? 'Trage in sus sau in jos.' : 'Trage la stanga sau la dreapta.';
   } else if (t === target) {
-    hint = drag ? 'Perfect! Da drumul pentru atac.' : 'La atac!';
+    hint = drag ? 'Perfect! Da drumul.' : 'La atac!';
   } else if (t > target) {
-    hint = `${extra === 1 ? 'Un robot' : extra} in plus consuma ${risk}% din scut!`;
+    hint = `${extra} in plus · Scut −${risk}%`;
   } else if (t > 0) {
     hint = target - t === 1 ? 'Mai trebuie un robot.' : `Mai trebuie ${target - t} roboti.`;
   }
@@ -313,6 +321,7 @@ function syncUI() {
   eqColsEl.textContent = String(draft?.cols ?? state.cols);
   eqTotalEl.textContent = incomplete ? '–' : String(t);
   updatePad();
+  handles.placeReadout(draft ?? (t ? state : null));
   syncTimer();
   updateComboBadge();
 }
@@ -408,6 +417,7 @@ function endGame() {
   `;
   overlayEl.classList.remove('hidden');
   hudEl.classList.add('menu');
+  sound.endMusic();
   sound.gameOver();
 }
 
@@ -613,7 +623,10 @@ canvas.addEventListener('pointerup', e => {
   applySelection(isFormation(rect) ? rect : previous);
   cursor(handles.hit(e, hoverCell, state), hoverCell);
   if (isFormation(rect)) maybeAutoSend();
-  else if (!total()) objectiveHintEl.textContent = 'Trage pe diagonala. Minim 2 × 2.';
+  else if (!total()) {
+    objectiveHintEl.textContent = 'Trage pe diagonala. Minim 2 × 2.';
+    handles.placeReadout(null);
+  }
 });
 canvas.addEventListener('pointerleave', () => {
   hoverCell = null;
@@ -641,6 +654,7 @@ window.addEventListener('resize', () => {
     }
   }
   updatePad();
+  handles.placeReadout(total() ? state : null);
   ctx.render();
 });
 

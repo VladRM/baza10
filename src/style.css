@@ -65,7 +65,7 @@ html, body, #app {
 
 /* The HUD is hidden while a menu overlay is open. */
 #hud.menu #topbar,
-#hud.menu #objective-card {
+#hud.menu #readout, #hud.menu #dimensions, #hud.menu #objective-card {
   display: none;
 }
 
@@ -305,22 +305,42 @@ html, body, #app {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep the calculation next to the target, outside the play area. */
+/* Anchor the math to the formation. All overlays pass pointer events through. */
 #readout {
+  position: fixed;
+  pointer-events: none;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-top: 12px;
-  padding-top: 12px;
-  gap: 6px;
-  border-top: 1px solid var(--panel-border-strong);
-  font-size: clamp(16px, 2.2vh, 19px);
+  width: max-content;
+  max-width: min(94vw, 370px);
+  gap: 12px;
+  padding: 8px 14px;
+  background: linear-gradient(155deg, #1a3055, #0b1531);
+  border: 1px solid #6c97cf;
+  border-radius: 15px;
+  box-shadow: inset 0 1px 1px #ffffff20, 0 4px 12px #02061b66;
+  font-size: clamp(14px, 2vh, 17px);
   font-weight: 600;
   color: #d7e4ff;
   text-align: center;
   text-wrap: balance;
-  line-height: 1.22;
+  line-height: 1.18;
+}
+#readout.side { flex-direction: column; max-width: 205px; gap: 5px; }
+#dimensions span {
+  position: fixed;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: clamp(18px, 3vh, 26px);
+  aspect-ratio: 1;
+  background: #0a1834;
+  border: 1.5px solid currentColor;
+  box-shadow: 0 2px 4px #02061988;
+  border-radius: 7px;
+  font-size: clamp(13px, 2.1vh, 18px);
+  font-weight: 700;
 }
 .equation {
   display: flex;
@@ -330,8 +350,8 @@ html, body, #app {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-#eq-rows { color: #ffda8b; }
-#eq-cols { color: #96ecff; }
+#height-count, #eq-rows { color: #ffda8b; }
+#width-count, #eq-cols { color: #96ecff; }
 .eq-op { color: #9db1e6; font-size: 0.8em; }
 #eq-total { min-width: 1.2em; }
 #equation.inactive span { color: #a7b3c9; }
@@ -628,14 +648,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   #objective-card { top: 48px; left: 10px; right: 10px; width: auto; padding: 4px 12px 8px; }
   .card-icon { display: block; font-size: 20px; }
   .card-title, .timer { font-size: 18px; }
-  #readout {
-    flex-direction: row;
-    margin-top: 6px;
-    padding-top: 5px;
-    min-height: 49px;
-    font-size: 15px;
-    gap: 8px;
-  }
+  #readout { font-size: 14px; gap: 7px; padding: 6px 9px; }
   .equation { font-size: 23px; padding-right: 8px; border-right: 1px solid var(--panel-border-strong); }
 }
 /* Reserve just one row for stats on square windows and tablets. */
@@ -676,7 +689,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   .timer svg { display: none; }
   .target-num { font-size: 20px; }
   .pill-label, .shield-label, .robot-label { font-size: 10px; }
-  #readout { flex-direction: column; min-height: 0; gap: 4px; padding-top: 6px; margin-top: 6px; font-size: 14px; }
+  #readout { font-size: 13px; padding: 4px 8px; }
   .equation { font-size: 20px; border: 0; padding: 0; }
 }
 @media (max-height: 540px) and (max-width: 700px) and (min-aspect-ratio: 6/5),
@@ -724,9 +737,9 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 .handle svg { width: 78%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .handle.ne svg, .handle.sw svg { transform: scaleX(-1); }
 .handle.active { background: #ffdd88; scale: 1.16; }
-#sound-btn[aria-pressed="true"] .sound-off,
-#sound-btn[aria-pressed="false"] .sound-on { display: none; }
-#sound-btn[aria-pressed="false"] { color: #ffbc96; }
+.game-actions button[aria-pressed="true"] .sound-off,
+.game-actions button[aria-pressed="false"] .sound-on { display: none; }
+.game-actions button[aria-pressed="false"] { color: #ffbc96; }
 .game-actions { display: flex; gap: 7px; pointer-events: auto; }
 .game-actions button {
   display: grid;
@@ -817,7 +830,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 @media (max-width: 579px) {
   .top-right { justify-content: flex-start; }
   .game-actions { margin-left: auto; }
-  .combo-badge { position: absolute; top: 5px; right: 126px; font-size: 10px; padding: 3px 4px; letter-spacing: 0; }
+  .combo-badge { position: absolute; top: 5px; right: 169px; font-size: 10px; padding: 3px 4px; letter-spacing: 0; }
   .top-right .pill { gap: 4px; padding: 5px 7px; }
 }
 @media (max-width: 400px) {
@@ -906,7 +919,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 @media (min-width: 761px) and (max-width: 880px) {
   .top-right { max-width: 45vw; }
 }
-@media (max-width: 435px) {
+@media (max-width: 475px) {
   .top-right:has(.combo-badge:not(.hidden)) .time-badge { display: none; }
   .combo-badge { font-size: 9px; }
 }
@@ -924,10 +937,21 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   .time-badge { min-width: 47px; font-size: 13px; padding-left: 4px; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 410px) {
   .game-actions { gap: 4px; }
   .game-actions button { width: 32px; height: 34px; }
-  .combo-badge { right: 108px; }
+  .combo-badge { right: 145px; }
   .top-right:has(.combo-badge:not(.hidden)) .pill-label { display: none; }
   .time-badge { min-width: 40px; }
+}
+
+@media (max-width: 375px) {
+  .time-badge { display: none; }
+  .combo-badge { font-size: 0; }
+  .combo-badge::after { content: attr(data-multiplier); font-size: 10px; }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+  .game-actions { gap: 4px; }
+  .game-actions button { width: 30px; }
+  .combo-badge { font-size: 10px; }
 }

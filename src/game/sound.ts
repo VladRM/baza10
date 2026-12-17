@@ -1,3 +1,5 @@
+import { startMusic } from './music';
+
 // Short synthesized effects. One cue per squad keeps the volume independent
 // of the size of the formation, even when 72 robots fire together.
 class Sound {
@@ -6,30 +8,49 @@ class Sound {
   private noise?: AudioBuffer;
   private nextClick = 0;
   muted = false;
+  musicMuted = false;
+  private stopMusic?: () => void;
 
   constructor() {
-    try { this.muted = localStorage.getItem('baza-x-muted') === '1'; } catch { /* Private browsing */ }
+    try {
+      this.muted = localStorage.getItem('baza-x-muted') === '1';
+      this.musicMuted = localStorage.getItem('baza-x-music-muted') === '1';
+    } catch { /* Private browsing */ }
   }
 
   // Called from a user gesture, never on page load.
   resume() {
-    if (this.muted || !window.AudioContext) return;
+    if ((this.muted && this.musicMuted) || !window.AudioContext) return;
     if (!this.ctx) {
       try { this.ctx = new AudioContext(); } catch { return; }
       const ctx = this.ctx;
       this.output = ctx.createGain();
-      this.output.gain.value = 0.55;
+      this.output.gain.value = this.muted ? 0 : 0.55;
       this.output.connect(ctx.destination);
       this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const samples = this.noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     }
+    if (!this.musicMuted && !this.stopMusic) this.stopMusic = startMusic(this.ctx);
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   }
 
   pause() { this.ctx?.suspend().catch(() => {}); }
 
+  endMusic() {
+    this.stopMusic?.();
+    this.stopMusic = undefined;
+  }
+
+  toggleMusic() {
+    this.musicMuted = !this.musicMuted;
+    try { localStorage.setItem('baza-x-music-muted', this.musicMuted ? '1' : '0'); } catch { /* Session only */ }
+    if (this.musicMuted) this.endMusic();
+    else this.resume();
+  }
+
   reset() {
+    this.endMusic();
     // Drop suspended or scheduled sounds when leaving a run.
     this.output?.disconnect();
     this.ctx?.close().catch(() => {});
@@ -42,8 +63,8 @@ class Sound {
   toggle() {
     this.muted = !this.muted;
     try { localStorage.setItem('baza-x-muted', this.muted ? '1' : '0'); } catch { /* Session only */ }
-    if (this.muted) this.reset();
-    else {
+    if (this.output && this.ctx) this.output.gain.setTargetAtTime(this.muted ? 0 : 0.55, this.ctx.currentTime, 0.01);
+    if (!this.muted) {
       this.resume();
       this.confirm();
     }
@@ -52,7 +73,7 @@ class Sound {
   private play(type: 'sine' | 'triangle' | 'noise', from: number, to: number,
     duration: number, volume: number, delay = 0, attack = 0.008) {
     const ctx = this.ctx;
-    if (!ctx || !this.output) return;
+    if (this.muted || !ctx || !this.output) return;
     const start = ctx.currentTime + delay;
     const end = start + duration;
     const level = ctx.createGain();
