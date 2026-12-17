@@ -1,5 +1,6 @@
 import './style.css';
-import { ALIEN_STOP_Z, approachProgress, approachZ } from './game/approach';
+import { sound } from './game/sound';
+import { approachProgress, approachZ } from './game/approach';
 import { FIRE_MS, IMPACT_MS, RESOLVE_MS, planAttack } from './game/attack';
 import { scoreWave, speedBonus, surplusDamage, comboMultiplier, WAVE_TIME } from './game/scoring';
 import { Timeline } from './game/timeline';
@@ -93,7 +94,6 @@ const shieldFillEl = document.getElementById('shield-fill') as HTMLElement;
 const shieldTextEl = document.getElementById('shield-text')!;
 const startOverlayEl = document.getElementById('start-overlay')!;
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
-const flashEl = document.getElementById('flash')!;
 const hudEl = document.getElementById('hud')!;
 
 function total() { return state.rows * state.cols; }
@@ -105,45 +105,22 @@ function showFeedback(message: string, kind: 'good' | 'warn' | 'bad') {
 function hideFeedback() { feedbackEl.classList.add('hidden'); }
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-function flash(kind: 'good' | 'bad' | 'hit' = 'hit') {
-  if (reduceMotion.matches) return;
-  flashEl.className = `flash show ${kind}`;
-  timeline.after(90, () => { flashEl.className = 'flash'; });
-}
-
 function screenShake(amount = 0.35, duration = 180) {
   if (reduceMotion.matches) return;
   ctx.camera.userData.shakeAmount = amount;
   ctx.camera.userData.shakeUntil = timeline.now + duration;
 }
 
-// Tiny WebAudio beeps (no assets)
-let audioCtx: AudioContext | null = null;
-function ensureAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+const soundButton = document.getElementById('sound-btn')!;
+function updateSoundButton() {
+  soundButton.setAttribute('aria-pressed', String(!sound.muted));
+  soundButton.title = sound.muted ? 'Porneste sunetul' : 'Opreste sunetul';
 }
-function beep(freq = 440, dur = 0.08, type: OscillatorType = 'sine', vol = 0.05, slide = 0) {
-  if (!audioCtx) return;
-  const t0 = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(gain).connect(audioCtx.destination);
-  osc.start(t0);
-  osc.stop(t0 + dur + 0.02);
-}
-function sfxClick() { beep(520, 0.05, 'square', 0.03, -120); }
-function sfxSend() { beep(220, 0.08, 'sawtooth', 0.04, 180); beep(440, 0.12, 'triangle', 0.04, 120); }
-function sfxHit() { beep(140, 0.08, 'square', 0.05, -60); }
-function sfxPerfect() { beep(660, 0.08, 'sine', 0.05, 0); timeline.after(70, () => beep(990, 0.12, 'sine', 0.05, 0)); }
-function sfxBad() { beep(180, 0.14, 'sawtooth', 0.04, -80); }
-function sfxShield() { beep(90, 0.18, 'sawtooth', 0.06, -30); }
+soundButton.addEventListener('click', () => {
+  sound.toggle();
+  updateSoundButton();
+});
+updateSoundButton();
 
 function setShield(value: number) {
   state.shield = clamp(value, 0, 100);
@@ -351,7 +328,7 @@ function applySelection(rect: Selection) {
       next.startRow !== state.startRow || next.startCol !== state.startCol) {
     Object.assign(state, next);
     rebuildRobots();
-    if (total()) sfxClick();
+    if (total()) sound.select(total(), total() > state.wave.target);
   }
   syncUI();
 }
@@ -360,31 +337,8 @@ function applySelection(rect: Selection) {
 function maybeAutoSend() {
   if (state.phase !== 'playing' || total() !== state.wave.target || autoSendTimer !== null) return;
   canvas.style.cursor = 'default';
-  beep(760, 0.06, 'triangle', 0.04, 80);
+  sound.confirm();
   autoSendTimer = timeline.after(420, sendRobots);
-}
-
-function spawnRing(center: THREE.Vector3, color: number, maxRadius = 3.5, duration = 0.55) {
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.55, 0.72, 40),
-    new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0.9,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(center.x, PAD_Y + 0.01, center.z);
-  ring.userData.kind = 'ring';
-  ring.userData.life = duration;
-  ring.userData.maxLife = duration;
-  ring.userData.maxRadius = maxRadius;
-  ring.userData.vel = new THREE.Vector3();
-  ring.userData.spin = new THREE.Vector3();
-  ctx.effectsGroup.add(ring);
 }
 
 function spawnBurst(color: number, center: THREE.Vector3, count = 24, speed = 4) {
@@ -417,11 +371,13 @@ function beginWave(waveNumber: number) {
   spawnWaveAliens(state.wave.target);
   syncUI();
   announceWave();
+  sound.wave();
 }
 
 function startRun() {
   cancelAutoSend();
-  ensureAudio();
+  if (state.phase === 'gameover') sound.reset();
+  sound.resume();
   last = performance.now();
   wavePlan = createWavePlan(); // fresh run: targets never repeat, easy -> hard
   state.score = 0;
@@ -452,7 +408,7 @@ function endGame() {
   `;
   overlayEl.classList.remove('hidden');
   hudEl.classList.add('menu');
-  beep(120, 0.25, 'sawtooth', 0.05, -40);
+  sound.gameOver();
 }
 
 function sendRobots() {
@@ -462,22 +418,13 @@ function sendRobots() {
   // An empty grid can only be "sent" by the timer running out.
   if (t === 0 && !timedOut) return;
   cancelAutoSend();
-  ensureAudio();
   const target = state.wave.target;
   state.phase = 'resolving';
   releaseDrag();
   hoverCell = null;
   canvas.style.cursor = 'default';
   hideFeedback();
-  if (t) sfxSend();
-
-  // Charge pulse under the formation.
-  if (t > 0 && t <= target) {
-    const lx = PAD_CENTER_X + GRID_ORIGIN_X + (state.startCol + state.cols / 2 - 0.5) * CELL_SIZE;
-    const lz = PAD_CENTER_Z + GRID_FAR_Z + (state.startRow + state.rows / 2 - 0.5) * CELL_SIZE;
-    const pulseRadius = Math.max(state.rows, state.cols) * CELL_SIZE * 0.85 + 0.9;
-    spawnRing(new THREE.Vector3(lx, 0, lz), 0x55e6ff, pulseRadius, 0.45);
-  }
+  if (t) sound.launch();
 
   const diff = t - target;
   const result = scoreWave(target, t, state.timeLeft, state.combo, state.shield);
@@ -489,19 +436,14 @@ function sendRobots() {
 
   if (t === 0) {
     showFeedback(`Timpul a expirat! Scut −${damage}%`, 'bad');
-    sfxBad();
   } else if (diff === 0) {
     state.perfectWaves += 1;
     showFeedback(`Perfect! +${result.points} puncte (${result.bonus} din viteza)`, 'good');
-    sfxPerfect();
-    flash('good');
   } else if (diff < 0) {
     showFeedback(`Scut −${damage}% · +${result.points} puncte`, 'bad');
-    sfxBad();
   } else {
     showFeedback(`${diff} fara tinta. Scut −${damage}% · 0 puncte`, 'bad');
-    sfxShield();
-    flash('bad');
+    sound.shield();
   }
   syncUI();
 
@@ -526,40 +468,20 @@ function sendRobots() {
     const slot = slots[i];
     launchRobot(robot, alienTargets[slot.target], slot, timeline.now, i);
   }
-  if (aliensToHit) timeline.after(FIRE_MS, () => beep(1250, 0.22, 'triangle', 0.045, -1000));
+  if (aliensToHit) timeline.after(FIRE_MS, () => sound.fire());
 
   // Collisions
   timeline.after(IMPACT_MS, () => {
-    let hits = 0;
-    const impactCenter = new THREE.Vector3(0, 0.8, -1.5);
-    if (alienTargets.length > 0) {
-      impactCenter.set(0, 0, 0);
-      for (const a of alienTargets) impactCenter.add(a.group.position);
-      impactCenter.divideScalar(alienTargets.length);
-      impactCenter.y = 0.8;
+    // A few local fragments instead of a flash or expanding light rings.
+    const fragments = alienTargets.length > 24 ? 2 : 5;
+    for (const alien of alienTargets) {
+      alien.alive = false;
+      alien.state = 'dead';
+      alien.group.visible = false;
+      spawnBurst(0xb589ec, alien.group.position.clone().add(new THREE.Vector3(0, 0.55, 0)), fragments, 2.8);
     }
-    // Keep the particle count sane when a full 8x9 formation (72 robots) attacks.
-    const hitBurst = diff > 0 ? 3 : alienTargets.length > 24 ? 4 : alienTargets.length > 12 ? 8 : 14;
-    for (let i = 0; i < alienTargets.length; i++) {
-      const a = alienTargets[i];
-      if (!a.alive) continue;
-      a.alive = false;
-      a.state = 'dead';
-      a.group.visible = false;
-      spawnBurst(0xd67aff, a.group.position.clone().add(new THREE.Vector3(0, 0.55, 0)), hitBurst, 4.5);
-      spawnBurst(0xffe45c, a.group.position.clone().add(new THREE.Vector3(0, 0.55, 0)), Math.max(3, Math.round(hitBurst * 0.6)), 3);
-      hits++;
-    }
-    if (hits > 0 && diff <= 0) {
-      spawnBurst(0x7dff9a, impactCenter, alienTargets.length > 24 ? 10 : 24, 5);
-      spawnBurst(0x55e6ff, impactCenter.clone().add(new THREE.Vector3(0, -0.2, 0.6)), alienTargets.length > 24 ? 6 : 12, 4);
-      screenShake(0.28, 170);
-      flash('hit');
-      sfxHit();
-      const ringCenter = new THREE.Vector3(impactCenter.x, 0, impactCenter.z);
-      spawnRing(ringCenter, 0xff8ae0, alienTargets.length > 24 ? 6.0 : 4.6, 0.55);
-      spawnRing(ringCenter, 0x55e6ff, alienTargets.length > 24 ? 4.0 : 3.1, 0.45);
-    }
+    if (aliensToHit) sound.impact();
+    if (diff === 0) timeline.after(175, () => sound.victory());
   });
 
   // Resolve aftermath
@@ -570,12 +492,10 @@ function sendRobots() {
       for (const a of remaining) {
         a.alive = false;
         a.group.visible = false;
-        spawnBurst(0xff6a9a, a.group.position.clone().add(new THREE.Vector3(0, 0.55, 0.4)), remaining.length > 24 ? 4 : 10, 3.2);
+        spawnBurst(0xff6a9a, a.group.position.clone().add(new THREE.Vector3(0, 0.55, 0.4)), remaining.length > 24 ? 2 : 5, 3.2);
       }
-      screenShake(0.45, 260);
-      flash('bad');
-      sfxShield();
-      spawnRing(new THREE.Vector3(0, 0, ALIEN_STOP_Z), 0xff6a9a, 5.2, 0.6);
+      screenShake(0.18, 160);
+      sound.shield();
     } else {
       // clean any leftovers (shouldn't happen when exact/over)
       for (const a of remaining) { a.alive = false; a.group.visible = false; }
@@ -734,13 +654,13 @@ function pause(confirmExit = false) {
   document.getElementById('resume-btn')!.textContent = confirmExit ? 'Inapoi la joc' : 'Continua';
   pauseDialog.showModal();
   ctx.render();
-  audioCtx?.suspend().catch(() => {});
+  sound.pause();
 }
 
 function resume() {
   pauseDialog.close();
   last = performance.now();
-  ensureAudio();
+  sound.resume();
 }
 
 function returnToMenu() {
@@ -748,7 +668,7 @@ function returnToMenu() {
   cancelAutoSend();
   timeline.clear();
   ctx.camera.userData.shakeUntil = 0;
-  flashEl.className = 'flash';
+  sound.reset();
   clearEffects();
   clearRobots();
   clearAliens();
@@ -883,20 +803,13 @@ function animate() {
     const p = ctx.effectsGroup.children[i] as THREE.Mesh;
     p.userData.life -= dt;
     const lifeRatio = Math.max(p.userData.life / p.userData.maxLife, 0);
-    if (p.userData.kind === 'ring') {
-      // Expanding shockwave ring on the ground.
-      const maxRadius = (p.userData.maxRadius as number) || 3;
-      p.scale.setScalar(0.5 + (1 - lifeRatio) * (maxRadius / 0.72));
-      (p.material as THREE.MeshBasicMaterial).opacity = lifeRatio * lifeRatio * 0.9;
-    } else {
-      const vel = p.userData.vel as THREE.Vector3;
-      vel.y -= dt * 5;
-      p.position.addScaledVector(vel, dt);
-      p.rotation.x += p.userData.spin.x * dt;
-      p.rotation.y += p.userData.spin.y * dt;
-      (p.material as THREE.MeshBasicMaterial).opacity = lifeRatio * 0.9;
-      p.scale.setScalar(0.5 + lifeRatio * 0.5);
-    }
+    const vel = p.userData.vel as THREE.Vector3;
+    vel.y -= dt * 5;
+    p.position.addScaledVector(vel, dt);
+    p.rotation.x += p.userData.spin.x * dt;
+    p.rotation.y += p.userData.spin.y * dt;
+    (p.material as THREE.MeshBasicMaterial).opacity = lifeRatio * 0.72;
+    p.scale.setScalar(0.4 + lifeRatio * 0.4);
     if (p.userData.life <= 0) {
       ctx.effectsGroup.remove(p);
       p.geometry.dispose();

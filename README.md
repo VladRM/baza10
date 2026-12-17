@@ -135,6 +135,7 @@ gamath/
 │  ├─ game/
 │  │  ├─ approach.ts     # avansul extraterestrilor pe pista
 │  │  ├─ attack.ts       # pozitiile de atac si sincronizarea salvei
+│  │  ├─ sound.ts        # efecte sintetizate cu Web Audio si controlul sunetului
 │  │  ├─ scoring.ts      # punctaj, bonus de timp si costul surplusului
 │  │  ├─ timeline.ts     # ceasul jocului, atacuri si tranzitii
 │  │  ├─ board.ts        # coordonate, celule si dreptunghiuri
@@ -168,7 +169,7 @@ gamath/
 
 ## 8. Persistență
 
-Momentan **nu există persistență** între sesiuni. Structura e pregătită pentru `localStorage`/`IndexedDB` (cel mai bun scor, setări, progres), dar nu e încă implementată.
+Butonul cu difuzor din joc activeaza sau opreste efectele sonore. Preferinta se pastreaza in `localStorage` cand browserul permite acest lucru.
 
 ---
 
@@ -177,7 +178,7 @@ Momentan **nu există persistență** între sesiuni. Structura e pregătită pe
 - Fără persistență a scorului / progresului.
 - Doar înmulțirea: adunarea, scăderea și împărțirea simplă nu au încă moduri dedicate.
 - Pe telefoanele mici, celulele sunt mai greu de selectat cu degetul.
-- Sunetul e format din beep-uri WebAudio, fără muzică sau assets audio.
+- Efectele de joc sunt sintetizate local, fara muzica de fundal.
 - Numerele prime nu pot fi ținte în mecanica actuală.
 - Testele automate acopera grila, redimensionarea, scorul si ceasul jocului. Verificarea vizuala si cea a interactiunilor se fac in browser.
 - Modelele 3D sunt procedurale și minimaliste; pot fi înlocuite cu modele mai detaliate.
