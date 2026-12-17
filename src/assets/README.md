@@ -1,0 +1,5 @@
+The built-in imagegen tool generated `orbit.webp`. It was encoded as WebP for the browser.
+
+## Prompt
+
+Create a full-bleed landscape 16:10 outer space background plate for a polished, playful premium 3D sci-fi strategy game. Illustrated cinematic stylized space, soft volumetric lighting, deep navy negative space sprinkled with small sharp stars and a few bright graphic four-point glints. Composition is crucial: the central 55 percent will be covered by gameplay so leave it as quiet dark outer space. On the FAR LEFT edge, a massive cropped ocean planet curves across the bottom left quadrant with luminous turquoise atmosphere and beautifully painted swirling blue cloud banks receding into dark shadow below. On the FAR RIGHT margin around a third down, a much smaller peach lilac ringed planet, tilted fine rings, a handful of distant floating asteroid silhouettes with colored rim lighting. Flowing wisps of indigo and violet nebula dust along right edge. Rich sumptuous colors and strong sense of scale, restrained contrast in the background. No text, logo, characters, borders, spaceships, UI, panels, buildings or grid. Background art only.

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Baza X: Echipa de Clone</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+      <div id="vignette"></div>
+      <div id="board-labels" aria-hidden="true"></div>
+      <div id="resize-handles" hidden aria-hidden="true"><svg width="100%" height="100%"><polygon/></svg></div>
+      <div id="flash" class="flash"></div>
+      <div id="hud" class="menu">
+        <div id="topbar">
+          <div class="brand">
+            <span class="brand-icon">×</span>
+            <span class="brand-name">BAZA X</span>
+
+          </div>
+          <div class="top-right">
+            <div id="combo-badge" class="combo-badge hidden"></div>
+            <div class="pill">
+              <span class="pill-label">VAL</span>
+              <span id="wave-name" class="pill-value">1</span>
+            </div>
+            <div class="pill">
+              <span class="pill-label">SCOR</span>
+              <span id="score-value" class="pill-value">0</span>
+              <span class="time-badge" title="Bonus de timp pentru un raspuns exact"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M9 0 1 11h6l-1 9L16 7h-6l1-7Z"/></svg><span id="time-bonus">+120</span></span>
+            </div>
+            <div class="game-actions">
+              <button id="pause-btn" title="Pauza (Esc)" aria-label="Pauza">
+                <svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>
+              </button>
+              <button id="home-btn" title="Meniu principal" aria-label="Meniu principal">
+                <svg viewBox="0 0 24 24"><path d="M2 11 11 3a1.5 1.5 0 0 1 2 0l9 8a1 1 0 0 1-.7 1.8H20V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-7.2H2.7A1 1 0 0 1 2 11Z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="objective-card" class="card">
+          <div class="card-main">
+            <canvas class="card-icon alien-art" aria-hidden="true"></canvas>
+            <div class="card-title"><span id="target-num" class="target-num">4</span> extratereștri</div>
+            <div class="timer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg><span id="timer" role="timer">12 s</span></div>
+          </div>
+          <div id="progress-wrap">
+            <span class="robot-label">ROBOȚI</span>
+            <div id="progress-bar"><div id="progress-fill"></div></div>
+            <div id="progress-label"><span id="current-count">0</span> / <span id="target-count">4</span></div>
+          </div>
+          <div class="shield-row">
+            <span class="shield-label">SCUT</span>
+            <div class="shield-bar"><div id="shield-fill" class="shield-fill"></div><div id="shield-risk"></div></div>
+            <span id="shield-text" class="shield-text">100%</span>
+          </div>
+        </div>
+
+        <div id="readout" role="status" aria-atomic="true">
+          <div id="equation" class="equation hidden">
+            <span id="eq-rows">–</span>
+            <span class="eq-op">×</span>
+            <span id="eq-cols">–</span>
+            <span class="eq-op">=</span>
+            <span id="eq-total">0</span>
+          </div>
+          <div id="objective-hint"></div>
+          <div id="feedback" class="feedback hidden"></div>
+        </div>
+
+        <dialog id="pause-dialog" aria-labelledby="pause-heading">
+          <div class="title-emblem" aria-hidden="true">×</div>
+          <h2 id="pause-heading">Pauza</h2>
+          <p id="pause-info"></p>
+          <button id="resume-btn" class="next-btn" autofocus>Continua</button>
+          <button id="menu-btn" class="secondary-btn">Meniu principal</button>
+        </dialog>
+        <div id="start-overlay" class="overlay overlay-title">
+          <div class="title-card">
+            <canvas class="hero robot-art" aria-hidden="true"></canvas>
+            <canvas class="hero alien-art" aria-hidden="true"></canvas>
+            <div class="title-emblem" aria-hidden="true"><span>×</span></div>
+            <div class="title-kicker">ECHIPA DE CLONE</div>
+            <h1 class="title-logo">BAZA <span>X</span></h1>
+            <p class="title-tagline">Un robot pentru fiecare extraterestru.<br><b>Robotii in plus consuma scutul!</b></p>
+
+            <div class="howto">
+              <div class="howto-step">
+                <div class="howto-art howto-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <div class="howto-text">Trage pe diagonala, minim <b>2×2</b>. Trage de colturi pentru a ajusta.</div>
+              </div>
+              <div class="howto-step">
+                <div class="howto-art howto-op" aria-hidden="true">×</div>
+                <div class="howto-text"><b>Rânduri × pe rând</b> = numărul de roboți</div>
+              </div>
+              <div class="howto-step">
+                <div class="howto-art howto-go" aria-hidden="true">🚀</div>
+                <div class="howto-text">Da drumul cand e <b>exact</b>! Primesti <b>10 puncte</b> pentru fiecare secunda ramasa.</div>
+              </div>
+            </div>
+
+            <button id="start-btn" class="next-btn start-btn">START</button>
+
+          </div>
+        </div>
+
+        <div id="result-overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <div id="result-emoji" class="result-emoji">🏆</div>
+            <div id="result-title" class="result-title">Baza a căzut!</div>
+            <div id="result-detail" class="result-detail">Scor: 320</div>
+            <div id="result-sub" class="result-sub">Ai apărat baza ca un adevărat comandant.</div>
+            <div id="result-stats" class="result-stats"></div>
+            <button id="next-btn" class="next-btn">Joacă din nou</button>
+            <button id="result-menu" class="secondary-btn">Meniu principal</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
