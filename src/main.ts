@@ -1,4 +1,5 @@
 import './style.css';
+import { ALIEN_STOP_Z, approachProgress, approachZ } from './game/approach';
 import { FIRE_MS, IMPACT_MS, RESOLVE_MS, planAttack } from './game/attack';
 import { scoreWave, speedBonus, surplusDamage, comboMultiplier, WAVE_TIME } from './game/scoring';
 import { Timeline } from './game/timeline';
@@ -29,8 +30,7 @@ interface GameState extends Selection {
 
 const ROBOT_SCALE = 0.85;
 const SURFACE_Y = PAD_Y + 0.02;
-const ALIEN_STOP_Z = -1.95;
-const ALIEN_SPAWN_Z = -4.1;
+
 const EMPTY: Selection = { startRow: 0, startCol: 0, rows: 0, cols: 0 };
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -234,11 +234,6 @@ function spawnWaveAliens(count: number) {
   const spacingX = Math.min(1.25, 10.4 / cols);
   const spacingZ = Math.min(1.15, 3.6 / rowsCount);
   const scale = Math.min(spacingX, spacingZ) * 0.94;
-  const frontZ = Math.max(ALIEN_SPAWN_Z, -6.1 + spacingZ * rowsCount);
-  const startZ = frontZ - (rowsCount - 1) * spacingZ;
-  // Aliens should reach the defense line just before the wave timer runs out.
-  // Later waves arrive a little sooner (more pressure).
-  const arrival = Math.max(8.2, 11.3 - Math.min(state.waveNumber * 0.08, 2.0));
   let placed = 0;
   for (let r = 0; r < rowsCount && placed < count; r++) {
     const rowCount = Math.min(cols, count - r * cols);
@@ -246,21 +241,26 @@ function spawnWaveAliens(count: number) {
     for (let c = 0; c < rowCount; c++) {
       const alien = createAlien();
       const x = (c + rowOffset - (cols - 1) / 2) * spacingX;
-      const z = startZ + r * spacingZ;
-      alien.group.position.set(x, 0.22, z);
+      alien.rowOffset = r * spacingZ;
+      alien.group.position.set(x, 0.22, ctx.spawnZ + alien.rowOffset);
       alien.group.rotation.y = -Math.PI / 2; // face +Z (toward grid/camera)
       alien.group.scale.setScalar(0.01);
       alien.group.userData.popIn = 1;
       alien.group.userData.popTargetScale = scale;
       alien.group.userData.popDelay = Math.min(0.45, placed * 0.015);
-      // Move the formation as a unit so the rear ranks never pile onto the front.
-      alien.speed = (ALIEN_STOP_Z - frontZ) / arrival;
-      alien.stopZ = z + ALIEN_STOP_Z - frontZ;
       ctx.world.add(alien.group);
       aliens.push(alien);
       placed++;
     }
   }
+}
+
+function positionInvaders() {
+  const depth = aliens.at(-1)?.rowOffset ?? 0;
+  const progress = state.phase === 'start' ? 0 : approachProgress(state.waveNumber, WAVE_TIME - state.timeLeft);
+  const rear = approachZ(ctx.spawnZ, depth, progress);
+  for (const alien of aliens) alien.group.position.z = rear + alien.rowOffset;
+  return progress;
 }
 
 let autoSendTimer: number | null = null;
@@ -506,6 +506,7 @@ function sendRobots() {
   syncUI();
 
   // Assign individual targets in the same order as the board preview.
+  positionInvaders();
   const aliveAliens = aliens.filter(a => a.alive);
   const aliensToHit = Math.min(t, aliveAliens.length);
   // Pick the aliens closest to the base (frontmost) so the clash happens near the defense line.
@@ -703,8 +704,24 @@ canvas.addEventListener('lostpointercapture', cancelDrag);
 window.addEventListener('blur', () => cancelDrag());
 window.addEventListener('resize', () => {
   cancelDrag();
+  const previous = aliens[0]?.group.position.z;
+  positionInvaders();
+  if (state.phase === 'resolving' && previous !== undefined) {
+    // When the device rotates, move the firing line and targets together.
+    const delta = aliens[0].group.position.z - previous;
+    for (const robot of robots) {
+      if (robot.attack) {
+        robot.attack.target.z += delta;
+        robot.attack.destination.z += delta;
+        robot.attack.origin.z += delta;
+        animateAttack(robot, timeline.now, reduceMotion.matches);
+      } else if (robot.state === 'done') {
+        robot.group.position.z += delta;
+      }
+    }
+  }
   updatePad();
-  if (pauseDialog.open) ctx.render();
+  ctx.render();
 });
 
 function pause(confirmExit = false) {
@@ -808,12 +825,8 @@ function animate() {
   const accentLight = ctx.world.userData.accentLight as THREE.PointLight;
   accentLight.intensity = 8 + Math.sin(t * 1.8) * 2;
 
-  // Defense line heats up as the frontmost aliens get close.
-  let frontAlienZ = ALIEN_STOP_Z - 10;
-  for (const a of aliens) {
-    if (a.alive && a.group.position.z > frontAlienZ) frontAlienZ = a.group.position.z;
-  }
-  const pressure = clamp((frontAlienZ - ALIEN_SPAWN_Z) / (ALIEN_STOP_Z - ALIEN_SPAWN_Z), 0, 1);
+  // The defense line heats up with the squad's actual progress.
+  const pressure = positionInvaders();
   const defenseMat = defenseLine.material as THREE.MeshStandardMaterial;
   defenseMat.emissiveIntensity = 0.75 + Math.sin(t * 4) * 0.28 + pressure * 1.6;
   defenseMat.emissive.setHex(pressure > 0.65 ? 0xff5a3a : 0xff7a4a);
@@ -853,10 +866,6 @@ function animate() {
     if (!alien.alive) continue;
     if (alien.state === 'march') {
       // Float from the far top of the screen down (+Z) toward the defense line.
-      if (state.phase === 'playing') {
-        g.position.z += alien.speed * dt;
-        if (g.position.z > alien.stopZ) g.position.z = alien.stopZ;
-      }
       g.position.y = 0.22 + Math.sin(t * 3 + alien.bobOffset) * 0.07;
       g.rotation.y = -Math.PI / 2 + Math.sin(t * 2.4 + alien.bobOffset) * 0.12;
       const blink = Math.min(1, Math.abs(Math.sin(t * 0.8 + alien.bobOffset)) * 18);

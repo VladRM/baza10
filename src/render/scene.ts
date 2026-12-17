@@ -1,5 +1,6 @@
 import { renderPortraits } from './portraits';
 import { buildStation } from './station';
+import { lightFalloff, tileFinish } from './finishes';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
@@ -13,6 +14,7 @@ export interface SceneContext {
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   world: THREE.Group;
+  readonly spawnZ: number;
   robotGroup: THREE.Group;
   effectsGroup: THREE.Group;
   updatePad: (rect: Selection | null, hover: PadCell | null, target: number) => void;
@@ -91,27 +93,29 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   const world = new THREE.Group();
   scene.add(world);
 
-  buildStation(world);
+  const setBayStart = buildStation(world);
+  let spawnZ: number;
 
   // The defense line intensifies as the aliens get close.
   const defenseLine = new THREE.Mesh(
-    new THREE.BoxGeometry(11.4, 0.09, 0.15),
+    new THREE.BoxGeometry(11.15, 0.065, 0.115),
     new THREE.MeshStandardMaterial({ color: 0xffb07a, emissive: 0xff7a4a, emissiveIntensity: 1.0, roughness: 0.35, metalness: 0.2 })
   );
   defenseLine.position.set(0, 0.21, -1.35);
   world.add(defenseLine);
 
   const defenseCore = new THREE.Mesh(
-    new THREE.BoxGeometry(11.4, 0.035, 0.055),
+    new THREE.BoxGeometry(11.15, 0.025, 0.042),
     new THREE.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   defenseCore.position.set(0, 0.26, -1.35);
   world.add(defenseCore);
 
   const defenseGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(11.8, 0.58),
+    new THREE.PlaneGeometry(11.3, 0.94),
     new THREE.MeshBasicMaterial({
-      color: 0xff8a5a,
+      color: 0xff773f,
+      map: lightFalloff(),
       transparent: true,
       opacity: 0.14,
       blending: THREE.AdditiveBlending,
@@ -119,7 +123,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     })
   );
   defenseGlow.rotation.x = -Math.PI / 2;
-  defenseGlow.position.set(0, 0.147, -1.35);
+  defenseGlow.position.set(0, 0.207, -1.35);
   world.add(defenseGlow);
 
   // ---- Cloning pad grid (big, bottom of the screen) ----
@@ -132,7 +136,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   const depth = MAX_ROWS * CELL_SIZE;
   const padRim = new THREE.Mesh(
     new RoundedBoxGeometry(width + 0.38, 0.25, depth + 0.38, 3, 0.11),
-    new THREE.MeshStandardMaterial({ color: 0x537292, roughness: 0.52, metalness: 0.32 })
+    new THREE.MeshStandardMaterial({ color: 0x487199, roughness: 0.32, metalness: 0.46 })
   );
   padRim.position.y = PAD_Y - 0.19;
   padRim.castShadow = true;
@@ -144,9 +148,12 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   base.position.y = PAD_Y - 0.10;
   padGroup.add(base);
 
-  const tile = new RoundedBoxGeometry(CELL_SIZE * 0.94, CELL_SIZE * 0.94, 0.11, 2, 0.055);
-  const tileMaterial = (color: number) => new THREE.MeshStandardMaterial({ color, metalness: 0.22, roughness: 0.48, emissive: color, emissiveIntensity: 0.18 });
-  const idle = tileMaterial(0x263967);
+  // Gently crowned keys with a shared satin finish on all selection states.
+  const tile = new RoundedBoxGeometry(CELL_SIZE * 0.94, CELL_SIZE * 0.94, 0.24, 3, 0.12);
+  tile.scale(1, 1, 0.17 / 0.24);
+  const surface = tileFinish();
+  const tileMaterial = (color: number) => new THREE.MeshStandardMaterial({ color, map: surface, metalness: 0.19, roughness: 0.48, emissive: color, emissiveIntensity: 0.12 });
+  const idle = tileMaterial(0x2a406f);
   const hovered = tileMaterial(0x5c80aa);
   const preview = tileMaterial(0x777e89);
   const selected = tileMaterial(0x08679e);
@@ -157,7 +164,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     for (let c = 0; c < MAX_COLS; c++) {
       const cell = new THREE.Mesh(tile, idle);
       cell.rotation.x = -Math.PI / 2;
-      cell.position.set(GRID_ORIGIN_X + c * CELL_SIZE, PAD_Y - 0.055, GRID_FAR_Z + r * CELL_SIZE);
+      cell.position.set(GRID_ORIGIN_X + c * CELL_SIZE, PAD_Y - 0.085, GRID_FAR_Z + r * CELL_SIZE);
       padGroup.add(cell);
       cells.push(cell);
     }
@@ -180,8 +187,6 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   function placeLabels(w: number, h: number) {
     const step = (project(0, -depth / 2).y - project(0, -depth / 2 + CELL_SIZE).y) * h / 2;
     const size = Math.min(42, step * 0.92);
-    const edge = (1 - project(0, depth / 2 + 0.18).y) * h / 2;
-    document.documentElement.style.setProperty('--readout-y', (edge + size * 1.27 + Math.min(28, h * 0.016 + Math.max(0, step - 27) * 2)) + 'px');
     labels.style.setProperty('--diameter', size + 'px');
     labels.style.fontSize = Math.min(26, Math.max(14, size * 0.68)) + 'px';
     rowLabels.forEach((label, r) => {
@@ -233,31 +238,43 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   function resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    // A longer lens on tall screens keeps distant invaders readable.
+    eye.set(0, 20, 12).multiplyScalar(Math.max(1, h / w)).add(center);
     camera.aspect = w / h;
     camera.zoom = 1;
     camera.clearViewOffset();
     shakeCamera(0, 0);
     camera.updateMatrixWorld();
 
-    // Fit the near corners (widest part) and leave room for the lane, labels and equation.
+    // Fit the near corners (widest part) before anchoring the station to the bottom.
     const top = project(0, -depth / 2).y;
     const bottom = project(0, depth / 2).y;
     const nearWidth = project(width / 2, depth / 2).x;
     const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-space'));
     const available = h - header;
-    // The alien lane needs 63% of the grid height. Reserve a further 16%
-    // for the column numbers, plus a minimum readable height for the math.
-    const maxHeight = Math.max(1, Math.min(available * 0.5, (available - 68) / 1.79));
+    // Preserve the pad scale, including on short landscape screens.
+    const maxHeight = Math.max(1, header ? available * 0.51 : Math.min(h * 0.5, (h - 68) / 1.79));
     // Apply the margin after fitting both axes. Preserve small touch targets,
     // then give the station breathing room as the available space grows.
     const fit = Math.min(0.82 / nearWidth, 2 * maxHeight / h / (top - bottom));
     const fittedHeight = (top - bottom) * h * fit / 2;
     const inset = THREE.MathUtils.smoothstep(fittedHeight, 205, 350) * 0.21;
     camera.zoom = fit * (1 - inset);
-    const gridHeight = (top - bottom) * h * camera.zoom / 2;
-    const gridBottom = header + Math.min(1.63 * maxHeight, available * 0.555 + gridHeight / 2);
-    const offsetY = (1 - bottom * camera.zoom) * h / 2 - gridBottom;
+    camera.updateProjectionMatrix();
+    const margin = THREE.MathUtils.clamp(h * 0.022, 8, 28);
+    const base = new THREE.Vector3(0, -1.04, 8.63).project(camera);
+    const offsetY = (1 - base.y) * h / 2 - (h - margin);
     camera.setViewOffset(w, h, 0, offsetY, w, h);
+
+    // Project the upper margin onto the runway instead of assuming a fixed
+    // length. Leave headroom for the antennae of the last row.
+    const ray = new THREE.Raycaster();
+    const upperEdge = header + (header ? 4 : margin);
+    ray.setFromCamera(new THREE.Vector2(0, 1 - 2 * upperEdge / h), camera);
+    const farZ = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16), new THREE.Vector3())?.z ?? -7.3;
+    const bayStart = Math.min(-7.3, farZ);
+    setBayStart(bayStart);
+    spawnZ = bayStart + 1.8;
     placeLabels(w, h);
     renderer.setSize(w, h);
   }
@@ -280,6 +297,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     camera,
     renderer,
     world,
+    get spawnZ() { return spawnZ; },
     robotGroup,
     effectsGroup,
     updatePad,

@@ -77,8 +77,7 @@ html, body, #app {
 
 /* The HUD is hidden while a menu overlay is open. */
 #hud.menu #topbar,
-#hud.menu #objective-card,
-#hud.menu #readout {
+#hud.menu #objective-card {
   display: none;
 }
 
@@ -318,37 +317,30 @@ html, body, #app {
   font-variant-numeric: tabular-nums;
 }
 
-/* Shared space below the board for instructions, live math and the result. */
+/* Keep the calculation next to the target, outside the play area. */
 #readout {
-  position: absolute;
-  left: 50%;
-  top: var(--readout-y);
-  transform: translateX(-50%);
   display: flex;
-  width: max-content;
-  max-width: calc(100vw - 20px);
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 8px 18px;
-  border-radius: 16px;
-  background: var(--panel-solid);
-  border: 1px solid var(--panel-border-strong);
-  box-shadow: var(--shadow-soft);
-  font-size: clamp(16px, 2.2vh, 22px);
+  margin-top: 12px;
+  padding-top: 12px;
+  gap: 6px;
+  border-top: 1px solid var(--panel-border-strong);
+  font-size: clamp(16px, 2.2vh, 19px);
   font-weight: 600;
+  color: #d7e4ff;
   text-align: center;
-  line-height: 1.2;
+  text-wrap: balance;
+  line-height: 1.22;
 }
 .equation {
   display: flex;
   align-items: center;
   gap: 0.3em;
-  font-size: clamp(24px, 4vh, 40px);
+  font-size: clamp(26px, 4vh, 38px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  padding-right: 16px;
-  border-right: 1px solid var(--panel-border-strong);
 }
 #eq-rows { color: #ffda8b; }
 #eq-cols { color: #96ecff; }
@@ -640,7 +632,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   .shield-row, #progress-wrap { margin-top: 5px; }
 }
 @media (max-width: 880px), (max-aspect-ratio: 13/10) {
-  :root { --hud-space: 140px; }
+  :root { --hud-space: 198px; }
   #topbar { top: 8px; right: 10px; left: 10px; gap: 4px; }
   .brand { display: none; }
   .top-right { flex: 1; justify-content: flex-end; }
@@ -648,13 +640,20 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   #objective-card { top: 48px; left: 10px; right: 10px; width: auto; padding: 4px 12px 8px; }
   .card-icon { display: block; font-size: 20px; }
   .card-title, .timer { font-size: 18px; }
-  #readout { font-size: 15px; padding: 6px 12px; gap: 8px; }
-  .equation { font-size: 23px; padding-right: 8px; }
+  #readout {
+    flex-direction: row;
+    margin-top: 6px;
+    padding-top: 5px;
+    min-height: 49px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .equation { font-size: 23px; padding-right: 8px; border-right: 1px solid var(--panel-border-strong); }
 }
 /* Reserve just one row for stats on square windows and tablets. */
 @media (min-width: 580px) and (max-aspect-ratio: 13/10),
        (min-width: 580px) and (max-width: 880px) {
-  :root { --hud-space: 80px; }
+  :root { --hud-space: 140px; }
   #objective-card { top: 8px; width: min(52vw, 360px); padding: 6px 12px; }
   .card-icon { display: none; }
   #progress-wrap, .shield-row { width: 48%; display: inline-flex; gap: 5px; }
@@ -667,7 +666,6 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 @media (max-width: 540px) {
   .title-card, .overlay-card { width: calc(100vw - 24px); padding: 18px 14px; }
   .card-title { font-size: 16px; }
-  #readout { padding: 5px 9px; }
   .equation { gap: 0.22em; }
   .howto { grid-template-columns: 1fr; }
   .howto-step { flex-direction: row; align-items: center; }
@@ -682,7 +680,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   .brand { display: none; }
   .top-right { flex-wrap: wrap; max-width: 32vw; justify-content: flex-end; }
   .combo-badge { order: 1; }
-  #objective-card { top: 8px; left: 10px; width: min(218px, 32vw); }
+  #objective-card { top: 8px; left: 10px; width: clamp(136px, 50vw - 33vh - 16px, 218px); padding: 6px 8px; }
   .card-icon { display: none; }
   .card-title, .timer { font-size: 14px; }
   .card-main { gap: 3px; }
@@ -690,11 +688,13 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   .timer svg { display: none; }
   .target-num { font-size: 20px; }
   .pill-label, .shield-label, .robot-label { font-size: 10px; }
-  #readout { padding: 5px 10px; font-size: 14px; }
-  .equation { font-size: 20px; }
+  #readout { flex-direction: column; min-height: 0; gap: 4px; padding-top: 6px; margin-top: 6px; font-size: 14px; }
+  .equation { font-size: 20px; border: 0; padding: 0; }
 }
-@media (max-height: 540px) and (max-width: 620px) and (min-aspect-ratio: 6/5) {
+@media (max-height: 540px) and (max-width: 700px) and (min-aspect-ratio: 6/5),
+       (max-height: 540px) and (max-aspect-ratio: 3/2) and (min-aspect-ratio: 6/5) {
   .card-title { font-size: 0; }
+  .top-right .pill-label { letter-spacing: 0; }
   .card-icon { display: block; font-size: 17px; }
   .shield-label, .robot-label { min-width: 0; }
   .shield-bar, #progress-bar { display: none; }
@@ -793,7 +793,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   padding-bottom: 3px;
   clip-path: polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);
 }
-#objective-card, #readout, .pill {
+#objective-card, .pill {
   background: linear-gradient(155deg, #1a3055f7, #0b1531f7 85%);
   border-color: #74a8e259;
   box-shadow: inset 0 1px 1px #c5ebff22, 0 4px 0 #050d25ba, 0 12px 30px #03091c70;
@@ -801,11 +801,16 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 #objective-card.danger { border-color: #ff8078; }
 .pill-label, .shield-label, .robot-label { color: #b7ccef; }
 #board-labels span {
-  background: linear-gradient(160deg, #1a3150, #0a162b);
-  box-shadow: inset 0 0 0 1px #52739d88, 0 2px 2px #010820aa;
+  background: linear-gradient(160deg, #1c3659, #091531 85%);
+  box-shadow: inset 0 1px 1px #90b4eb66, inset 0 -1px 1px #30508280, 0 2px 3px #010820b0;
+  text-shadow: 0 1px 2px #050e22;
 }
-#board-labels .lit { background: var(--axis); }
-#readout { border-radius: 18px; }
+#board-labels .lit {
+  background: linear-gradient(#ffffff55, transparent 70%), var(--axis);
+  text-shadow: none;
+  box-shadow: inset 0 1px 1px #fff9, 0 2px 3px #020d25b0;
+}
+
 .overlay-title { background: radial-gradient(ellipse at center, #08193340, #02091c57); backdrop-filter: blur(2px); }
 .title-card, .overlay-card {
   background: radial-gradient(ellipse at 50% -10%, #26487c, #101d40 60%,#0b142d);
@@ -816,16 +821,15 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 @media (max-width: 1180px), (max-aspect-ratio: 3/2) {
   .game-actions button { width: 36px; height: 36px; border-radius: 11px; }
   .game-actions svg { width: 18px; }
-  .combo-badge { position: absolute; right: 0; top: 46px; }
+
 }
 @media (max-width: 579px) {
   .top-right { justify-content: flex-start; }
   .game-actions { margin-left: auto; }
-  .combo-badge { top: 0; right: 86px; font-size: 10px; padding: 3px 5px; }
+  .combo-badge { position: absolute; top: 5px; right: 84px; font-size: 10px; padding: 3px 4px; letter-spacing: 0; }
   .top-right .pill { gap: 4px; padding: 5px 7px; }
 }
 @media (max-width: 400px) {
-  .combo-badge { top: 128px; right: 0; }
   .handle { width: 18px; }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 6/5) {
@@ -911,9 +915,20 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 @media (min-width: 761px) and (max-width: 880px) {
   .top-right { max-width: 45vw; }
 }
-@media (min-width: 401px) and (max-width: 430px) {
-  .combo-badge { top: 128px; right: 0; }
+@media (max-width: 385px) {
+  .top-right:has(.combo-badge:not(.hidden)) .time-badge { display: none; }
+  .combo-badge { font-size: 9px; }
 }
-@media (max-width: 430px) {
-  #objective-hint { text-wrap: balance; }
+@media (max-width: 355px) {
+  .top-right .pill { gap: 2px; padding-inline: 5px; }
+  .top-right .pill-label { letter-spacing: 0; }
+}
+@media (min-width: 881px) and (min-aspect-ratio: 13/10) {
+  .brand { align-self: flex-start; }
+  .top-right { flex-wrap: wrap; max-width: 31vw; justify-content: flex-end; }
+  .combo-badge { order: 1; }
+}
+@media (min-width: 881px) and (max-width: 1090px) and (min-aspect-ratio: 13/10) {
+  .top-right .pill { padding-inline: 8px; gap: 4px; }
+  .time-badge { min-width: 47px; font-size: 13px; padding-left: 4px; }
 }

@@ -43,7 +43,7 @@ Necesită Node.js și npm. Nu există variabile de mediu sau servicii externe.
 
 1. Ecranul de titlu → **START**.
 2. Pe pad-ul 3D apasă și trage un dreptunghi de **minim 2×2**. Poți porni din orice colț: dreptunghiul crește în orice direcție.
-3. Badge-ul de sub pad arată înmulțirea în timp real: `rânduri × pe rând = total`.
+3. Panoul cu tinta arata inmultirea in timp real, `rânduri × pe rând = total`.
 4. Cardul de obiectiv arată ținta valului (ex. „Vin 18 extratereștri!”) și progresul.
 5. Cand totalul e exact, elibereaza butonul sau ridica degetul. Robotii pornesc automat dupa ~0,4 s.
 6. Fiecare robot poate opri un extraterestru. Robotii in plus apar pe rosu. Daca raman fara tinta la expirarea timpului, consuma scutul. Corecteaza dreptunghiul pana atunci pentru a evita penalizarea. Daca nu ai desenat nimic, extraterestrii lovesc scutul.
@@ -109,7 +109,7 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 ### In-game HUD
 - **Top bar:** brand compact + pill-uri `VAL` și `SCOR`.
 - **Card de obiectiv** (stanga sus) cu tinta, timpul ramas, numarul de roboti si scutul. Cronometrul se coloreaza in ultimele 4 secunde.
-- **Sub grila** apar pe rand indicatiile de desen, ecuatia si rezultatul valului. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
+- **In acelasi panou** apar indicatiile de desen, ecuatia si rezultatul valului. Pe ecrane inguste, panoul sta deasupra pistei. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
 - **Anunț de val:** cardul de obiectiv face un „pop”, fără banner suprapus peste joc.
 
 ### Ecranul de final
@@ -133,12 +133,14 @@ gamath/
 │  ├─ main.ts            # stare joc, buclă, selecție, valuri, scor, efecte
 │  ├─ style.css          # tot stilul (HUD, overlay-uri, responsive)
 │  ├─ game/
+│  │  ├─ approach.ts     # avansul extraterestrilor pe pista
 │  │  ├─ attack.ts       # pozitiile de atac si sincronizarea salvei
 │  │  ├─ scoring.ts      # punctaj, bonus de timp si costul surplusului
 │  │  ├─ timeline.ts     # ceasul jocului, atacuri si tranzitii
 │  │  ├─ board.ts        # coordonate, celule si dreptunghiuri
 │  │  └─ missions.ts     # plan de valuri, buckets, factori, sugestii
 │  └─ render/
+│     ├─ finishes.ts     # texturi procedurale pentru pista, grila si reactoare
 │     ├─ station.ts      # platforma orbitala si pista
 │     ├─ handles.ts      # manerele pentru redimensionare
 │     ├─ portraits.ts    # portretele 3D din meniu
@@ -156,7 +158,7 @@ gamath/
 - `animate()` rulează bucla de randare: mișcarea extratereștrilor, bobbing-ul roboților, efectele, shake-ul camerei, highlight-ul celulelor.
 
 ### Randare 3D
-- Camera priveste de sus spre centrul grilei. Zoomul si incadrarea se adapteaza la spatiul disponibil.
+- Camera priveste de sus spre centrul grilei. Grila sta la baza ecranului. Pista se extinde pana langa marginea de sus, iar durata valului ramane aceeasi la redimensionare.
 - Pad 8×9 centrat, `CELL_SIZE = 1`, `PAD_CENTER_Z = 3.4`, cu etichete HTML pozitionate prin proiectia coordonatelor 3D.
 - Extraterestrii plutesc spre linia de aparare. Robotii avanseaza in formatie, franeaza in fata inamicilor si trag cu tunurile cu plasma. Robotii fara tinta raman pe grila.
 - Lumini + environment map (`RoomEnvironment`), randare WebGL cu antialiasing.

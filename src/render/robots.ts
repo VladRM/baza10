@@ -217,9 +217,8 @@ export interface Alien {
   group: THREE.Group;
   alive: boolean;
   hp: number;
-  speed: number;
+  rowOffset: number;
   bobOffset: number;
-  stopZ: number;
   state: 'march' | 'hit' | 'dead';
 }
 
@@ -332,9 +331,8 @@ export function createAlien(): Alien {
     group,
     alive: true,
     hp: 1,
-    speed: 0.45 + Math.random() * 0.2,
+    rowOffset: 0,
     bobOffset: Math.random() * Math.PI * 2,
-    stopZ: -2.2,
     state: 'march',
   };
 }
