@@ -102,5 +102,5 @@ export function createHandles(camera: PerspectiveCamera) {
     }
   }
 
-  return { show, hit, placeReadout };
+  return { show, hit, placeReadout, project };
 }

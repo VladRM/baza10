@@ -8,7 +8,7 @@ export function comboMultiplier(combo: number) {
 }
 
 export function speedBonus(secondsLeft: number) {
-  return Math.round(Math.max(0, Math.min(WAVE_TIME, secondsLeft)) * POINTS_PER_SECOND);
+  return Math.round(Math.max(0, secondsLeft) * POINTS_PER_SECOND);
 }
 
 // Use the same amount in the live shield preview and at the deadline.

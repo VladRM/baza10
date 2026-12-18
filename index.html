@@ -80,6 +80,12 @@
         <div id="dimensions" aria-hidden="true" hidden>
           <span id="height-count"></span><span id="width-count"></span>
         </div>
+        <div id="segments" hidden>
+          <div id="sum"></div>
+          <div id="group-picker">
+            <div id="tray" role="group" aria-label="Alege cate unitati"></div>
+          </div>
+        </div>
         <div id="readout" role="status" aria-atomic="true">
           <div id="equation" class="equation hidden">
             <span id="eq-rows">–</span>
@@ -107,21 +113,23 @@
             <div class="title-kicker">ECHIPA DE CLONE</div>
             <h1 class="title-logo">BAZA <span>X</span></h1>
             <p class="title-tagline">Apara baza!<br><b>Un robot pentru fiecare extraterestru.</b></p>
-            <div class="howto">
-              <details name="rules">
-                <summary class="howto-step"><span class="howto-art howto-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Trage pe diagonala</summary>
-                <p>Deseneaza un dreptunghi cu cel putin 2 randuri si 2 coloane. Trage de un colt ca sa-i schimbi marimea.</p>
-              </details>
-              <details name="rules">
-                <summary class="howto-step"><span class="howto-art howto-op" aria-hidden="true">×</span>Randuri × coloane</summary>
-                <p>Vin 6 extraterestri? Deseneaza 2 randuri de cate 3 roboti. Poti face si 3 randuri de cate 2!</p>
-              </details>
-              <details name="rules">
-                <summary class="howto-step"><span class="howto-art howto-go" aria-hidden="true">🚀</span>Da drumul cand e exact</summary>
-                <p>Cand numerele sunt egale, ridica degetul ca sa ataci. Primesti 10 puncte pentru fiecare secunda ramasa.</p>
-              </details>
-            </div>
-            <p class="shield-rule">Prea putini? Extraterestrii lovesc baza.<br>Prea multi? Robotii in plus consuma scutul.</p>
+            <fieldset class="choices" id="modes">
+              <legend>Alege misiunea</legend>
+              <label><input type="radio" name="mode" value="segments" checked><span><b>+ / −</b>Adunari si scaderi</span></label>
+              <label><input type="radio" name="mode" value="guided"><span><b>3 × ?</b>Inmultire ghidata</span></label>
+              <label><input type="radio" name="mode" value="free"><span><b>? × ?</b>Inmultire libera</span></label>
+            </fieldset>
+            <p id="lesson" aria-live="polite"></p>
+            <fieldset class="choices" id="difficulty">
+              <legend>Timp pe val</legend>
+              <label><input type="radio" name="time" value="easy"><span>Usor · 30 s</span></label>
+              <label><input type="radio" name="time" value="medium" checked><span>Mediu · 15 s</span></label>
+              <label><input type="radio" name="time" value="hard"><span>Greu · 10 s</span></label>
+            </fieldset>
+            <details class="rules"><summary>Cum apar baza?</summary>
+              <p id="example"></p>
+              <p>La numarul exact, robotii pornesc singuri. Fiecare secunda ramasa aduce 10 puncte. La finalul timpului, robotii in plus consuma scutul, iar extraterestrii ramasi lovesc baza.</p>
+            </details>
             <button id="start-btn" class="next-btn start-btn">START</button>
 
           </div>

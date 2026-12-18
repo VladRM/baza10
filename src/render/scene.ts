@@ -1,3 +1,4 @@
+import { framePosition, formationIndex, limit } from '../game/levels';
 import { renderPortraits } from './portraits';
 import { buildStation } from './station';
 import { lightFalloff, tileFinish } from './finishes';
@@ -17,7 +18,7 @@ export interface SceneContext {
   readonly spawnZ: number;
   robotGroup: THREE.Group;
   effectsGroup: THREE.Group;
-  updatePad: (rect: Selection | null, hover: PadCell | null, target: number) => void;
+  updatePad: (rect: Selection | null, hover: PadCell | null, target: number, quantity?: number, guided?: boolean, initial?: number) => void;
   shakeCamera: (x: number, y: number) => void;
   render: () => void;
   resize: () => void;
@@ -159,6 +160,18 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   const selected = tileMaterial(0x08679e);
   const exact = tileMaterial(0x128051);
   const over = tileMaterial(0xbb301b);
+  const kept = tileMaterial(0xb4731b);
+  const added = tileMaterial(0x008eaa);
+  const removed = tileMaterial(0x873944);
+  const frames = Array.from({ length: limit }, (_, index) => {
+    const { col, row } = framePosition(index);
+    const cell = new THREE.Mesh(tile, idle);
+    cell.rotation.x = -Math.PI / 2;
+    cell.scale.set(0.89, 0.77, 1);
+    cell.position.set(col - MAX_COLS / 2, PAD_Y - 0.085, row - MAX_ROWS / 2);
+    padGroup.add(cell);
+    return cell;
+  });
   const cells: THREE.Mesh<RoundedBoxGeometry, THREE.MeshStandardMaterial>[] = [];
   for (let r = 0; r < MAX_ROWS; r++) {
     for (let c = 0; c < MAX_COLS; c++) {
@@ -201,7 +214,14 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     });
   }
 
-  function updatePad(rect: Selection | null, hover: PadCell | null, target: number) {
+  function updatePad(rect: Selection | null, hover: PadCell | null, target: number, quantity?: number, guided?: boolean, initial?: number) {
+    frames.forEach((cell, index) => {
+      cell.visible = quantity !== undefined;
+      if (quantity !== undefined && initial !== undefined) {
+        cell.material = index < quantity ? (index < initial ? kept : added)
+          : index < initial ? removed : idle;
+      }
+    });
     const count = rect ? rect.rows * rect.cols : 0;
     const active = rect && !isFormation(rect) ? preview
       : count === target ? exact : selected;
@@ -212,8 +232,14 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     cells.forEach((cell, i) => {
       const r = Math.floor(i / MAX_COLS);
       const c = i % MAX_COLS;
-      // Match the row-major pairing order used when the squad attacks.
-      const surplus = rect && isFormation(rect) && (r - rect.startRow) * rect.cols + c - rect.startCol >= target;
+      cell.visible = quantity === undefined;
+      if (!cell.visible) return;
+      if (guided && c === 0 && inRow(r) && count !== target) {
+        cell.material = selected;
+        return;
+      }
+      // Guided play adds whole columns. Free play fills rows.
+      const surplus = rect && isFormation(rect) && formationIndex(r - rect.startRow, c - rect.startCol, rect.rows, rect.cols, !!guided) >= target;
       cell.material = inRow(r) && inCol(c) ? (surplus ? over : active)
         : hover?.row === r && hover.col === c ? hovered : idle;
     });

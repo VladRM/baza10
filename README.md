@@ -1,29 +1,37 @@
 # Baza X: Echipa de Clone
 
-Joc 3D în browser în care copilul apără o bază de extratereștri desenând dreptunghiuri de roboți pe un pad 8×9. Fiecare formație este o înmulțire: **rânduri × roboți pe rând = numărul de roboți**. Dacă totalul e exact cât ținta valului, roboții pornesc singuri la atac.
+Joc 3D in browser pentru exersarea inmultirii, adunarii si scaderii. Fiecare robot opreste un extraterestru. Cand numerele sunt egale, robotii pornesc automat la atac.
+
+## Misiuni si dificultate
+
+Alege misiunea si timpul pe val inainte de START. Poti reveni la meniu cu butonul in forma de casa.
+
+| Misiune | Cum joci |
+|---|---|
+| Adunari si scaderi | Alege pe tabla de jos grupul de adaugat sau de scos. Apasa pe ultimul punct sau trage pana la el. Raspunsul se verifica la eliberare. |
+| Inmultire ghidata | Prima coloana fixeaza numarul de randuri. Apasa pe grila sau trage spre dreapta pentru a alege numarul de coloane. Pentru 18 extraterestri si 3 randuri, alege coloana 6. |
+| Inmultire libera | Deseneaza un dreptunghi de cel putin 2 × 2. Trage de oricare colt pentru a-l redimensiona. |
+
+Sus sunt patru randuri de cate 10 roboti. Jos alegi pana la 20 de unitati pe doua randuri de cate 10. Fiecare rand este impartit in doua grupe de 5. Pentru a adauga 16, selecteaza al saselea patrat de pe randul al doilea. La fiecare incercare pornesti de la numarul initial.
+
+Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fiecare loc eliberat. La trecerea peste o zece, jocul descompune calculul. De exemplu, 24 + 16 devine 24 + 6 + 10 = 40.
+
+Primele opt valuri introduc progresiv grupele de 5, trecerea peste 10 si operatii pana la 40. Apoi adunarile si scaderile alterneaza cu valori aleatorii.
+
+La inmultirea ghidata, robotii suplimentari ocupa coloanele din dreapta. Pentru tinta 9, la 3 × 4 intreaga coloana a patra ramane la baza.
+
+Ai **30 s pe Usor**, **15 s pe Mediu** sau **10 s pe Greu**. Viteza extraterestrilor se adapteaza timpului ales. La pornire sunt selectate misiunea de adunari si scaderi si dificultatea medie.
 
 - **Stack:** TypeScript, Vite, Three.js, HTML/CSS
-- **Platformă:** browser desktop (mouse), fără backend, fără conturi
+- **Platformă:** browser desktop si mobil (mouse sau ecran tactil), fara backend si fara conturi
 - **Limba jocului:** română
 - **Stare:** prototip jucabil (v0.1.0), verificat cu `npm run build` și în browser
 
 ---
 
-## 1. Context și obiectiv
+## 1. Obiectiv
 
-Jocul ii ajuta pe copiii de clasa a doua sa exerseze tabla inmultirii. Constrângerile și țintele de design care au ghidat jocul:
-
-- **Matematica e mecanica principală**, nu un quiz lipit peste joc: formația desenată pe pad *este* produsul, iar numărul de roboți *este* rezultatul.
-- **Înmulțirea e obligatorie**: fiecare formație are cel puțin 2 rânduri și 2 coloane, deci un tap sau o linie simplă nu creează niciodată o formație.
-- **Sesiuni scurte:** 3–10 minute, un val durează ~12 secunde plus rezolvarea.
-- **Diversiune în primele 30 de secunde**, text minim de citit, acțiune imediată.
-- **Agenție, progres, replayability:** valuri cu dificultate crescătoare, scor, combo, scut, dar fiecare run e altfel.
-- **Presiune de timp excitantă, nu descurajantă:** cronometru pe val, dar primul val e blând și greșelile costă proporțional.
-- **Vizual 3D plăcut, indie-polished**, cu pad-ul ca element central.
-- **Fără backend și fără conturi**; eventuală persistență locală (localStorage/IndexedDB) pentru scor și setări.
-- **Browser desktop**; input principal mouse-ul (click & drag).
-
----
+Copiii pot vedea cum se schimba rezultatul cand modifica un singur termen al unui calcul. In modul liber pot descoperi mai multe dreptunghiuri cu aceeasi arie.
 
 ## 2. Cum rulezi
 
@@ -35,18 +43,18 @@ npm test         # teste pentru grila, selectie, scor, atac si temporizare (Node
 npm run preview  # servește build-ul
 ```
 
-Necesită Node.js și npm. Nu există variabile de mediu sau servicii externe.
+Necesita Node.js 22.6 sau mai nou pentru teste si npm. Nu sunt necesare variabile de mediu sau servicii backend. Fontul Fredoka se incarca din Google Fonts cand exista conexiune, cu fonturi de rezerva disponibile local.
 
 ---
 
-## 3. Cum se joacă
+## 3. Inmultirea libera
 
 1. Ecranul de titlu → **START**.
 2. Pe pad-ul 3D apasă și trage un dreptunghi de **minim 2×2**. Poți porni din orice colț: dreptunghiul crește în orice direcție.
 3. Langa dreptunghi vezi in timp real `rânduri × pe rând = total`.
 4. Deasupra pistei vezi cati extraterestri vin, timpul ramas si cati roboti ai pregatit.
 5. Cand totalul e exact, elibereaza butonul sau ridica degetul. Robotii pornesc automat dupa ~0,4 s.
-6. Fiecare robot poate opri un extraterestru. Robotii in plus apar pe rosu. Daca raman fara tinta la expirarea timpului, consuma scutul. Corecteaza dreptunghiul pana atunci pentru a evita penalizarea. Daca nu ai desenat nimic, extraterestrii lovesc scutul.
+6. Fiecare robot poate opri un extraterestru. Robotii in plus apar pe rosu. Daca raman fara tinta la expirarea timpului, consuma scutul. Corecteaza dreptunghiul pana atunci pentru a evita penalizarea. Daca ai trimis prea putini roboti sau nu ai desenat nimic, extraterestrii ramasi lovesc scutul. Bara de sub baza arata cat scut ai si cat ai pierdut la impact.
 7. Fiecare val începe cu pad-ul gol, ca formația să fie desenată de fiecare dată.
 8. Jocul continuă până când scutul ajunge la 0.
 
@@ -67,16 +75,16 @@ Butonul de pauza sau Escape opreste jocul, inclusiv atacul si trecerea la urmato
 | Formatie exacta | Scor `(100 + 4 × tinta) × combo + bonus de timp`, scut `+5`, combo `+1` |
 | Prea puțini roboți | Extratereștrii rămași scurg: scut `−(lipsă × 8)`, combo resetat, scor `max(10, trimiși × 4)` |
 | Prea multi roboti | Scut `−5` pentru fiecare robot in plus, maxim 40 pe val. Zero puncte si combo resetat. |
-| Timp expirat cu pad gol | Extratereștrii lovesc baza: scut `−(14 + 1,5 × țintă)`, combo resetat |
+| Timp expirat cu pad gol | Extratereștrii lovesc baza: scut `−(14 + rotunjire(1,5 × tinta))`, combo resetat |
 
 - **Combo multiplicator:** ×1, ×1.5 (2 valuri la rând), ×2 (3), ×2.5 (4+).
-- **Scut:** 0–100. Sub 35% bara devine portocalie. La 0 se termină jocul.
+- **Scut:** 0–100. La 35% sau mai putin bara indica nivelul scazut. La 0 se termină jocul.
 - **Pad:** 8 rânduri × 9 coloane. Originea vizuală e în stânga-jos, dar copilul nu primește explicații scrise despre asta — se vede din joc.
-- **Durata unui val** este de 12 secunde. Pentru o formatie exacta, fiecare secunda ramasa aduce 10 puncte, rotunjite la cel mai apropiat punct. Bonusul se fixeaza la eliberarea selectiei, inaintea animatiei de atac. Pauza nu consuma timp.
+- **Durata unui val** depinde de dificultate. Pentru o formatie exacta, fiecare secunda ramasa aduce 10 puncte, rotunjite la cel mai apropiat punct. Bonusul se fixeaza la eliberarea selectiei, inaintea animatiei de atac. Pauza nu consuma timp.
 
 ---
 
-## 5. Design matematic
+## 5. Valurile de inmultire
 
 Pad-ul 8×9 limitează valorile formabile la produse `r × c` cu `2 ≤ r ≤ 8` și `2 ≤ c ≤ 9`. Sunt exact **30 de valori distincte**, grupate pe dificultate:
 
@@ -103,7 +111,7 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 - kicker „ECHIPA DE CLONE”
 - logo „BAZA X”
 - tagline scurt
-- trei instructiuni scurte cu explicatii si exemple la apasare
+- selectoare pentru misiune si timp, cu explicatii si exemple la apasare
 - buton **START**
 
 ### In-game HUD
@@ -120,7 +128,7 @@ Card cu emoji, titlu, scor, mesaj scurt și statistici: valuri, valuri perfecte,
 - Text scurt, în română, cu diacritice.
 - Nimic care să acopere pad-ul sau extratereștrii.
 - Fără explicații care se deduc din gameplay (de exemplu poziția rândului 1).
-- Fără elemente decorative pe tabla de joc: doar grila, celulele selectate și inamicii.
+- Grila pastreaza contrastul dintre celule, selectie si marcajele numerice.
 - Font: Fredoka (Google Fonts).
 
 ---
@@ -136,6 +144,7 @@ gamath/
 │  ├─ game/
 │  │  ├─ approach.ts     # avansul extraterestrilor pe pista
 │  │  ├─ attack.ts       # pozitiile de atac si sincronizarea salvei
+│  │  ├─ levels.ts       # durate, factori valizi si probleme cu segmente
 │  │  ├─ music.ts        # tema ambientala in 16 masuri
 │  │  ├─ sound.ts        # efecte sintetizate cu Web Audio si controlul sunetului
 │  │  ├─ scoring.ts      # punctaj, bonus de timp si costul surplusului
@@ -144,6 +153,7 @@ gamath/
 │  │  └─ missions.ts     # plan de valuri, buckets, factori, sugestii
 │  └─ render/
 │     ├─ finishes.ts     # texturi procedurale pentru pista, grila si reactoare
+│     ├─ segments.ts     # alegerea unui grup de unitati
 │     ├─ station.ts      # platforma orbitala si pista
 │     ├─ handles.ts      # manerele pentru redimensionare
 │     ├─ portraits.ts    # portretele 3D din meniu
@@ -157,7 +167,7 @@ gamath/
 - `state: GameState` ține faza (`start | playing | resolving | gameover`), valul curent, dreptunghiul selectat (rând/coloană de start + dimensiuni), scor, combo, scut, timp.
 - Selectia se face prin raycasting pe planul grilei. `cellAt()` identifica celula, `rectFromAnchor()` calculeaza dreptunghiul si `applySelection()` actualizeaza robotii. Previzualizarea unei linii nu contribuie la total.
 - `maybeAutoSend()` pornește atacul când totalul egalează ținta.
-- `sendRobots()` rezolvă valul: calculează scor/daune, atribuie cate o tinta fiecarui tun cu plasma, spawn-ează particule, apoi trece la valul următor sau la game over.
+- `sendRobots()` calculeaza rezultatul si atribuie cate o tinta fiecarui robot. Surplusul consuma scutul la lansare. Extraterestrii ramasi ataca baza, iar scutul scade la impact, sincronizat cu efectele vizuale si sonore. Apoi jocul trece la urmatorul val sau la ecranul de final.
 - `animate()` rulează bucla de randare: mișcarea extratereștrilor, bobbing-ul roboților, efectele, shake-ul camerei, highlight-ul celulelor.
 
 ### Randare 3D
@@ -178,21 +188,8 @@ Nota muzicala controleaza muzica de fundal, iar difuzorul controleaza efectele s
 ## 9. Limitări cunoscute și pași următori
 
 - Fără persistență a scorului / progresului.
-- Doar înmulțirea: adunarea, scăderea și împărțirea simplă nu au încă moduri dedicate.
 - Pe telefoanele mici, celulele sunt mai greu de selectat cu degetul.
-- Muzica si efectele sunt sintetizate local prin Web Audio.
-- Numerele prime nu pot fi ținte în mecanica actuală.
+- Muzica si efectele sunt sintetizate local prin Web Audio si depind de suportul browserului pentru aceasta interfata.
+- Numerele prime pot aparea doar la adunari si scaderi.
 - Testele automate acopera grila, redimensionarea, scorul si ceasul jocului. Verificarea vizuala si cea a interactiunilor se fac in browser.
-- Modelele 3D sunt procedurale și minimaliste; pot fi înlocuite cu modele mai detaliate.
-
----
-
-## 10. Decizii de design relevante
-
-- **Grila goala** porneste fiecare val fara roboti. La prima apasare, celula de start apare gri.
-- **Minimum 2×2** e impus în toate căile de input, ca fiecare formație să fie o înmulțire reală.
-- **Origine în stânga-jos** pe pad, cu rândul 1 jos și coloana 1 în stânga, consecventă între pad-ul 3D și orice afișare.
-- **Direct manipulation** în loc de steppere, tastatură sau panou de comenzi.
-- **Puțin zgomot vizual:** fără inele pe sol, scanări, cadre de selecție 3D sau hint-uri de origine; celulele sunt separate de spatii intunecate.
-- **Valuri unice, amestecate pe bucket**, ca run-ul să nu fie predictibil.
-- **Extratereștri în loc de bug-uri**, cu texte și efecte consecvente.
+- Modelele 3D sunt generate procedural.

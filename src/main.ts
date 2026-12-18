@@ -1,3 +1,5 @@
+import { durations, fixedRows, guidedRect, segmentProblem, throughTens, framePosition, formationIndex, limit, type Mode } from './game/levels';
+import { createSegments } from './render/segments';
 import './style.css';
 import { sound } from './game/sound';
 import { approachProgress, approachZ } from './game/approach';
@@ -29,7 +31,7 @@ interface GameState extends Selection {
 }
 
 
-const ROBOT_SCALE = 0.85;
+function robotScale() { return mode === 'segments' ? 0.72 : 0.85; }
 const SURFACE_Y = PAD_Y + 0.02;
 
 const EMPTY: Selection = { startRow: 0, startCol: 0, rows: 0, cols: 0 };
@@ -99,7 +101,62 @@ const startOverlayEl = document.getElementById('start-overlay')!;
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
 const hudEl = document.getElementById('hud')!;
 
-function total() { return state.rows * state.cols; }
+let mode: Mode = 'free';
+let duration: number = WAVE_TIME;
+let fixed = 0;
+let initial = 0;
+let quantity = 0;
+const panel = document.getElementById('segments')!;
+const operator = equationEl.querySelector('.eq-op')!;
+const selectedMode = () => document.querySelector<HTMLInputElement>('input[name=mode]:checked')!.value as Mode;
+function explain() {
+  const [lesson, example] = {
+    guided: ['Ai deja prima coloana. Trage spre dreapta ca sa adaugi coloane.', 'Pentru 6 extraterestri si 2 randuri, alege coloana 3. Ai 2 × 3 = 6 roboti.'],
+    free: ['Trage pe diagonala. Poti ajusta dreptunghiul din orice colt.', 'Pentru 6 extraterestri poti face 2 × 3 sau 3 × 2. Ai nevoie de cel putin 2 randuri si 2 coloane.'],
+    segments: ['Alege pe grila de jos cate puncte adaugi sau scoti. Un rand are 10 puncte, cate 5 de fiecare parte.', 'Fiecare rand de sus are 10 locuri. Ai 8 roboti si vin 13? Alege 5 puncte jos. Doi roboti completeaza prima grupa si trei incep grupa urmatoare.'],
+  }[selectedMode()];
+  document.getElementById('lesson')!.textContent = lesson;
+  document.getElementById('example')!.textContent = example;
+}
+document.getElementById('modes')!.onchange = explain;
+explain();
+function total() { return mode === 'segments' ? quantity : state.rows * state.cols; }
+const segments = createSegments(amount => {
+  if (mode !== 'segments' || state.phase !== 'playing' || autoSendTimer || pauseDialog.open) return;
+  const result = initial + (state.wave.target < initial ? -amount : amount);
+  if (result < 1 || result > limit) {
+    objectiveHintEl.textContent = result < 1 ? 'Pastreaza cel putin un robot.' : 'Ai doar 40 de locuri.';
+    segments.cancel();
+    return;
+  }
+  quantity = result;
+  rebuildRobots();
+  sound.select(quantity, quantity > state.wave.target);
+  maybeAutoSend();
+  syncUI();
+});
+const marks = Array.from({ length: limit }, () => {
+  const mark = document.createElement('span');
+  mark.className = 'removed-unit';
+  mark.textContent = '×';
+  return panel.appendChild(mark);
+});
+function placeMath(rect: Selection | null) {
+  if (mode === 'segments') {
+    const top = handles.project(0, 4.04).y;
+    panel.style.top = top + 'px';
+    panel.style.height = (handles.project(0, 8).y - top) + 'px';
+    panel.style.width = Math.min(innerWidth - 12, Math.max(265, 2 * (handles.project(9, 4).x - innerWidth / 2))) + 'px';
+    marks.forEach((mark, i) => {
+      mark.hidden = i < quantity || i >= initial;
+      if (mark.hidden) return;
+      const { col, row } = framePosition(i);
+      const point = handles.project(col, row);
+      mark.style.left = (point.x - innerWidth / 2) + 'px';
+      mark.style.top = (point.y - top) + 'px';
+    });
+  } else handles.placeReadout(rect);
+}
 function clamp(v: number, min: number, max: number) { return Math.max(min, Math.min(max, v)); }
 function showFeedback(message: string, kind: 'good' | 'warn' | 'bad') {
   feedbackEl.textContent = message;
@@ -203,27 +260,32 @@ function rebuildRobots() {
   // Retain robots on shared cells when a drag grows, shrinks or changes direction.
   const existing = new Map(robots.map(robot => [robot.group.userData.cell as number, robot]));
   robots.length = 0;
-  for (let r = state.startRow; r < state.startRow + state.rows; r++) {
-    for (let c = state.startCol; c < state.startCol + state.cols; c++) {
-      const key = r * MAX_COLS + c;
-      const previous = existing.get(key);
-      if (previous) {
-        robots.push(previous);
-        existing.delete(key);
-        continue;
-      }
-      const robot = createRobot();
-      const g = robot.group;
-      g.userData.cell = key;
-      g.position.copy(padCellPosition(r, c));
-      // Center the projected body over the cell, accounting for its height.
-      g.position.z += 0.18;
-      robot.baseY = SURFACE_Y;
-      g.scale.setScalar(reduceMotion.matches ? ROBOT_SCALE : 0.5);
-      g.userData.popIn = !reduceMotion.matches;
-      ctx.robotGroup.add(g);
-      robots.push(robot);
+  const arithmetic = mode === 'segments';
+  for (let i = 0; i < total(); i++) {
+    const r = arithmetic ? 0 : state.startRow + Math.floor(i / state.cols);
+    const c = arithmetic ? i : state.startCol + i % state.cols;
+    const slot = arithmetic ? i : formationIndex(r - state.startRow, c - state.startCol, state.rows, state.cols, mode === 'guided');
+    const key = r * MAX_COLS + c;
+    const previous = existing.get(key);
+    if (previous) {
+      robots[slot] = previous;
+      existing.delete(key);
+      continue;
     }
+    const robot = createRobot();
+    const g = robot.group;
+    g.userData.cell = key;
+    if (arithmetic) {
+      const frame = framePosition(i);
+      g.position.copy(padCellPosition(frame.row - 0.5, frame.col - 0.5));
+    } else g.position.copy(padCellPosition(r, c));
+    // Center the projected body over the cell, accounting for its height.
+    g.position.z += 0.18;
+    robot.baseY = SURFACE_Y;
+    g.scale.setScalar(reduceMotion.matches ? robotScale() : 0.5);
+    g.userData.popIn = !reduceMotion.matches;
+    ctx.robotGroup.add(g);
+    robots[slot] = robot;
   }
   robots.forEach((robot, i) => markSurplus(robot, i >= state.wave.target));
   for (const robot of existing.values()) {
@@ -266,7 +328,7 @@ let strike: { attackers: Set<Alien>; start: number } | null = null;
 const DIVE_MS = 490;
 function positionInvaders() {
   const depth = aliens.at(-1)?.rowOffset ?? 0;
-  const progress = state.phase === 'start' ? 0 : approachProgress(state.waveNumber, WAVE_TIME - state.timeLeft);
+  const progress = state.phase === 'start' ? 0 : approachProgress(state.waveNumber, WAVE_TIME * (1 - state.timeLeft / duration));
   const rear = approachZ(ctx.spawnZ, depth, progress);
   const dive = strike ? clamp((timeline.now - strike.start) / DIVE_MS, 0, 1) : 0;
   for (const alien of aliens) {
@@ -284,17 +346,22 @@ let hoverCell: PadCell | null = null;
 
 function draftRect() {
   if (!drag) return null;
+  if (mode === 'guided') return guidedRect(fixed, drag.current.col + 1);
   return drag.resize
     ? resizeFromCorner(drag.previous, drag.resize.corner, drag.current)
     : rectFromAnchor(drag.anchor, drag.current);
 }
 
+function boardRect() {
+  if (mode === 'segments' || state.phase === 'start') return null;
+  return draftRect() ?? (total() ? state : mode === 'guided' ? guidedRect(fixed, 1) : null);
+}
 function updatePad() {
-  const rect = draftRect() ?? (total() ? state : null);
-  const editable = state.phase === 'playing' && total() > 0 && (!drag || drag.resize)
+  const rect = boardRect();
+  const editable = mode === 'free' && state.phase === 'playing' && total() > 0 && (!drag || drag.resize)
     && (total() !== state.wave.target || !!drag);
   handles.show(editable ? rect : null, drag?.resize?.corner);
-  ctx.updatePad(rect, hoverCell, state.wave.target);
+  ctx.updatePad(rect, hoverCell, state.wave.target, mode === 'segments' ? quantity : undefined, mode === 'guided', initial);
 }
 
 function syncTimer() {
@@ -341,7 +408,7 @@ function syncUI() {
   } else if (t > 0) {
     hint = target - t === 1 ? 'Mai trebuie un robot.' : `Mai trebuie ${target - t} roboti.`;
   }
-  if (t && t !== target && !drag && !resolving) hint += ' Trage de colturi.';
+  if (mode === 'free' && t && t !== target && !drag && !resolving) hint += ' Trage de colturi.';
   objectiveHintEl.textContent = hint;
   objectiveHintEl.classList.toggle('hidden', resolving);
   equationEl.classList.toggle('hidden', !t && !incomplete);
@@ -351,8 +418,28 @@ function syncUI() {
   eqRowsEl.textContent = String(draft?.rows ?? state.rows);
   eqColsEl.textContent = String(draft?.cols ?? state.cols);
   eqTotalEl.textContent = incomplete ? '–' : String(t);
+  if (mode === 'guided' && !t && !resolving) {
+    readout.classList.remove('hidden');
+    equationEl.classList.remove('hidden', 'inactive');
+    eqRowsEl.textContent = String(fixed);
+    eqColsEl.textContent = '?';
+    eqTotalEl.textContent = String(target);
+    objectiveHintEl.textContent = 'Alege coloana →';
+  } else if (mode === 'segments') {
+    segments.render(initial, t, target, resolving || !!autoSendTimer);
+    eqRowsEl.textContent = String(initial);
+    const ask = t === initial && !resolving;
+    operator.textContent = (ask ? target : t) < initial ? '−' : '+';
+    eqColsEl.textContent = ask ? '?' : String(Math.abs(t - initial));
+    eqTotalEl.textContent = String(ask ? target : t);
+    equationEl.classList.toggle('over', !ask && t > target);
+    const action = target > initial ? 'adaugi' : 'scoti';
+    objectiveHintEl.textContent = ask ? 'Cate puncte ' + action + '?'
+      : t === target ? 'Perfect!'
+      : (t < target ? 'Prea putini' : 'Prea multi') + ' · Tinta ' + target;
+  }
   updatePad();
-  handles.placeReadout(draft ?? (t ? state : null));
+  placeMath(boardRect());
   syncTimer();
   updateComboBadge();
 }
@@ -378,7 +465,7 @@ function maybeAutoSend() {
   if (state.phase !== 'playing' || total() !== state.wave.target || autoSendTimer !== null) return;
   canvas.style.cursor = 'default';
   sound.confirm();
-  autoSendTimer = timeline.after(420, sendRobots);
+  autoSendTimer = timeline.after(mode === 'segments' ? 850 : 420, sendRobots);
 }
 
 function spawnBurst(color: number, center: THREE.Vector3, count = 24, speed = 4) {
@@ -401,13 +488,21 @@ function spawnBurst(color: number, center: THREE.Vector3, count = 24, speed = 4)
 function beginWave(waveNumber: number) {
   cancelAutoSend();
   state.waveNumber = waveNumber;
-  state.wave = waveFor(waveNumber);
   state.phase = 'playing';
-  state.timeLeft = WAVE_TIME;
+  state.timeLeft = duration;
+  if (mode === 'segments') {
+    const problem = segmentProblem(waveNumber);
+    initial = quantity = problem.initial;
+    state.wave = { id: 's' + waveNumber, bucket: 0, target: problem.target, label: problem.target + ' extraterestri' };
+  } else {
+    state.wave = waveFor(waveNumber);
+    if (mode === 'guided') fixed = fixedRows(state.wave.target);
+  }
   Object.assign(state, EMPTY);
   hideFeedback();
   clearEffects();
   clearRobots();
+  if (mode === 'segments') rebuildRobots();
   spawnWaveAliens(state.wave.target);
   syncUI();
   announceWave();
@@ -419,6 +514,13 @@ function startRun() {
   if (state.phase === 'gameover') sound.reset();
   sound.resume();
   last = performance.now();
+  mode = selectedMode();
+  duration = durations[document.querySelector<HTMLInputElement>('input[name=time]:checked')!.value as keyof typeof durations];
+  panel.hidden = mode !== 'segments';
+  document.getElementById('board-labels')!.hidden = !panel.hidden;
+  (panel.hidden ? hudEl : document.getElementById('sum')!).append(readout);
+  operator.textContent = '×';
+  document.getElementById('dimensions')!.hidden = true;
   wavePlan = createWavePlan(); // fresh run: targets never repeat, easy -> hard
   state.score = 0;
   state.combo = 0;
@@ -479,7 +581,12 @@ function sendRobots() {
     showFeedback('Baza e atacata!', 'bad');
   } else if (diff === 0) {
     state.perfectWaves += 1;
-    showFeedback(`Perfect! +${result.points} puncte (${result.bonus} din viteza)`, 'good');
+    const breakdown = mode === 'segments' ? throughTens(initial, t) : '';
+    if (breakdown) {
+      showFeedback(breakdown, 'good');
+    } else {
+      showFeedback(`Perfect! +${result.points} puncte (${result.bonus} din viteza)`, 'good');
+    }
   } else if (diff < 0) {
     showFeedback(`${diff === -1 ? 'Lipseste un robot' : 'Lipsesc ' + -diff} · +${result.points} puncte`, 'bad');
   } else {
@@ -496,15 +603,15 @@ function sendRobots() {
   aliveAliens.sort((a, b) => b.group.position.z - a.group.position.z);
   const alienTargets = aliveAliens.slice(0, aliensToHit);
 
-  const slots = planAttack(robots.map(r => r.group.position), alienTargets.map(a => a.group.position), state.cols);
+  const slots = planAttack(robots.map(r => r.group.position), alienTargets.map(a => a.group.position), mode === 'segments' ? 10 : state.cols);
   for (let i = 0; i < robots.length; i++) {
     const robot = robots[i];
     robot.group.userData.popIn = false;
-    robot.group.scale.setScalar(ROBOT_SCALE);
+    robot.group.scale.setScalar(robotScale());
     if (i >= aliensToHit) {
       // Unpaired units have used shield power but cannot attack.
       robot.state = 'offline';
-      robot.group.scale.setScalar(ROBOT_SCALE * 0.8);
+      robot.group.scale.setScalar(robotScale() * 0.8);
       continue;
     }
     const slot = slots[i];
@@ -545,7 +652,7 @@ function sendRobots() {
       screenShake(0.18, 160);
       loseShield(result.shield);
       showFeedback(`Baza lovita! Scut −${damage}%`, 'bad');
-      handles.placeReadout(t ? state : null);
+      placeMath(boardRect());
     }
 
     timeline.after(attackers.size ? 1200 : 650, () => {
@@ -591,6 +698,7 @@ function releaseDrag() {
 }
 
 function cancelDrag(e?: PointerEvent) {
+  if (mode === 'segments' && !e) segments.cancel();
   if (e && e.pointerId !== drag?.id) return;
   if (!drag) {
     if (hoverCell) {
@@ -608,7 +716,7 @@ function cancelDrag(e?: PointerEvent) {
 }
 
 canvas.addEventListener('pointerdown', e => {
-  if (pauseDialog.open || state.phase !== 'playing' || autoSendTimer || drag || e.button !== 0 || !e.isPrimary) return;
+  if (mode === 'segments' || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || drag || e.button !== 0 || !e.isPrimary) return;
   const point = padPoint(e);
   if (!point) return;
   const cell = pointerCell(point);
@@ -627,12 +735,12 @@ canvas.addEventListener('pointerdown', e => {
     drag.resize = { corner, offsetX: center.x - point.x, offsetZ: center.z - point.z };
     syncUI();
   } else {
-    applySelection(EMPTY);
+    applySelection(mode === 'guided' ? draftRect()! : EMPTY);
   }
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (pauseDialog.open || state.phase !== 'playing' || autoSendTimer || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
+  if (mode === 'segments' || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
   const cell = pointerCell(padPoint(e), !!drag);
   if (drag) {
     if (!cell || (cell.row === drag.current.row && cell.col === drag.current.col)) return;
@@ -645,7 +753,7 @@ canvas.addEventListener('pointermove', e => {
       hoverCell = cell;
       updatePad();
     }
-    if (total()) handles.show(state, corner);
+    if (mode === 'free' && total()) handles.show(state, corner);
   }
 });
 
@@ -687,7 +795,7 @@ window.addEventListener('resize', () => {
     }
   }
   updatePad();
-  handles.placeReadout(total() ? state : null);
+  placeMath(boardRect());
   ctx.render();
 });
 
@@ -722,6 +830,9 @@ function returnToMenu() {
   clearRobots();
   clearAliens();
   state.phase = 'start';
+  panel.hidden = true;
+  document.getElementById('board-labels')!.hidden = false;
+  mode = 'free';
   Object.assign(state, EMPTY);
   hudEl.classList.add('menu');
   overlayEl.classList.add('hidden');
@@ -808,9 +919,9 @@ function animate() {
   for (const robot of robots) {
     const g = robot.group;
     if (g.userData.popIn) {
-      const s = g.scale.x + (ROBOT_SCALE - g.scale.x) * Math.min(dt * 12, 1);
-      g.userData.popIn = Math.abs(s - ROBOT_SCALE) >= 0.01;
-      g.scale.setScalar(g.userData.popIn ? s : ROBOT_SCALE);
+      const s = g.scale.x + (robotScale() - g.scale.x) * Math.min(dt * 12, 1);
+      g.userData.popIn = Math.abs(s - robotScale()) >= 0.01;
+      g.scale.setScalar(g.userData.popIn ? s : robotScale());
     } else if (robot.state === 'idle') {
       g.position.y = robot.baseY + Math.sin(t * 2.2 + robot.bobOffset) * 0.03;
       g.rotation.y = Math.sin(t * 1.2 + robot.bobOffset) * 0.08;
