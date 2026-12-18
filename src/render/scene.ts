@@ -253,7 +253,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-space'));
     const available = h - header;
     // Preserve the pad scale, including on short landscape screens.
-    const maxHeight = Math.max(1, header ? available * 0.51 : Math.min(h * 0.5, (h - 68) / 1.79));
+    const maxHeight = Math.max(1, header ? available * 0.51 : Math.min(h * 0.5, (h - 84) / 1.79));
     // Apply the margin after fitting both axes. Preserve small touch targets,
     // then give the station breathing room as the available space grows.
     const fit = Math.min(0.82 / nearWidth, 2 * maxHeight / h / (top - bottom));
@@ -261,7 +261,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     const inset = THREE.MathUtils.smoothstep(fittedHeight, 205, 350) * 0.21;
     camera.zoom = fit * (1 - inset);
     camera.updateProjectionMatrix();
-    const margin = THREE.MathUtils.clamp(h * 0.022, 8, 28);
+    const margin = h < 540 ? 24 : Math.max(34, h * 0.038);
     const base = new THREE.Vector3(0, -1.04, 8.63).project(camera);
     const offsetY = (1 - base.y) * h / 2 - (h - margin);
     camera.setViewOffset(w, h, 0, offsetY, w, h);
@@ -269,7 +269,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     // Project the upper margin onto the runway instead of assuming a fixed
     // length. Leave headroom for the antennae of the last row.
     const ray = new THREE.Raycaster();
-    const upperEdge = header + (header ? 4 : margin);
+    const upperEdge = header || (h <= 540 ? 42 : 61);
     ray.setFromCamera(new THREE.Vector2(0, 1 - 2 * upperEdge / h), camera);
     const farZ = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16), new THREE.Vector3())?.z ?? -7.3;
     const bayStart = Math.min(-7.3, farZ);

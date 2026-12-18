@@ -59,21 +59,23 @@
         </div>
 
         <div id="objective-card" class="card">
+          <div class="timer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg><span id="timer" role="timer">12 s</span></div>
           <div class="card-main">
             <canvas class="card-icon alien-art" aria-hidden="true"></canvas>
             <div class="card-title"><span id="target-num" class="target-num">4</span> extratereștri</div>
-            <div class="timer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg><span id="timer" role="timer">12 s</span></div>
           </div>
           <div id="progress-wrap">
             <span class="robot-label">ROBOȚI</span>
             <div id="progress-bar"><div id="progress-fill"></div></div>
             <div id="progress-label"><span id="current-count">0</span> / <span id="target-count">4</span></div>
           </div>
-          <div class="shield-row">
-            <span class="shield-label">SCUT</span>
-            <div class="shield-bar"><div id="shield-fill" class="shield-fill"></div><div id="shield-risk"></div></div>
-            <span id="shield-text" class="shield-text">100%</span>
-          </div>
+        </div>
+        <div id="base-health" class="shield-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z" fill="currentColor"/><path d="M12 5 6 8v3q0 5 6 8Z" fill="#227698"/></svg>
+          <span class="shield-label">SCUT</span>
+          <div class="shield-bar"><div id="shield-fill" class="shield-fill"></div><div id="shield-risk"></div></div>
+          <span id="shield-text" class="shield-text">100%</span>
+          <span id="damage" hidden></span>
         </div>
         <div id="dimensions" aria-hidden="true" hidden>
           <span id="height-count"></span><span id="width-count"></span>
@@ -104,23 +106,22 @@
             <div class="title-emblem" aria-hidden="true"><span>×</span></div>
             <div class="title-kicker">ECHIPA DE CLONE</div>
             <h1 class="title-logo">BAZA <span>X</span></h1>
-            <p class="title-tagline">Un robot pentru fiecare extraterestru.<br><b>Robotii in plus consuma scutul!</b></p>
-
+            <p class="title-tagline">Apara baza!<br><b>Un robot pentru fiecare extraterestru.</b></p>
             <div class="howto">
-              <div class="howto-step">
-                <div class="howto-art howto-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-                <div class="howto-text">Trage pe diagonala, minim <b>2×2</b>. Trage de colturi pentru a ajusta.</div>
-              </div>
-              <div class="howto-step">
-                <div class="howto-art howto-op" aria-hidden="true">×</div>
-                <div class="howto-text"><b>Rânduri × pe rând</b> = numărul de roboți</div>
-              </div>
-              <div class="howto-step">
-                <div class="howto-art howto-go" aria-hidden="true">🚀</div>
-                <div class="howto-text">Da drumul cand e <b>exact</b>! Primesti <b>10 puncte</b> pentru fiecare secunda ramasa.</div>
-              </div>
+              <details name="rules">
+                <summary class="howto-step"><span class="howto-art howto-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Trage pe diagonala</summary>
+                <p>Deseneaza un dreptunghi cu cel putin 2 randuri si 2 coloane. Trage de un colt ca sa-i schimbi marimea.</p>
+              </details>
+              <details name="rules">
+                <summary class="howto-step"><span class="howto-art howto-op" aria-hidden="true">×</span>Randuri × coloane</summary>
+                <p>Vin 6 extraterestri? Deseneaza 2 randuri de cate 3 roboti. Poti face si 3 randuri de cate 2!</p>
+              </details>
+              <details name="rules">
+                <summary class="howto-step"><span class="howto-art howto-go" aria-hidden="true">🚀</span>Da drumul cand e exact</summary>
+                <p>Cand numerele sunt egale, ridica degetul ca sa ataci. Primesti 10 puncte pentru fiecare secunda ramasa.</p>
+              </details>
             </div>
-
+            <p class="shield-rule">Prea putini? Extraterestrii lovesc baza.<br>Prea multi? Robotii in plus consuma scutul.</p>
             <button id="start-btn" class="next-btn start-btn">START</button>
 
           </div>

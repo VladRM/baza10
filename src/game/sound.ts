@@ -144,7 +144,13 @@ class Sound {
     [523, 659, 784, 1047].forEach((hz, i) => this.play('sine', hz, hz, 0.36, 0.14, i * 0.085));
   }
 
+  dive() {
+    this.play('sine', 750, 120, 0.48, 0.14, 0, 0.13);
+    this.play('noise', 1900, 270, 0.49, 0.18, 0, 0.23);
+  }
+
   shield() {
+    this.play('sine', 148, 48, 0.42, 0.33);
     this.play('noise', 950, 95, 0.44, 0.27);
     this.play('triangle', 320, 140, 0.33, 0.22);
     this.play('triangle', 180, 90, 0.36, 0.19, 0.14);

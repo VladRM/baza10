@@ -44,7 +44,7 @@ Necesită Node.js și npm. Nu există variabile de mediu sau servicii externe.
 1. Ecranul de titlu → **START**.
 2. Pe pad-ul 3D apasă și trage un dreptunghi de **minim 2×2**. Poți porni din orice colț: dreptunghiul crește în orice direcție.
 3. Langa dreptunghi vezi in timp real `rânduri × pe rând = total`.
-4. Cardul de obiectiv arată ținta valului (ex. „Vin 18 extratereștri!”) și progresul.
+4. Deasupra pistei vezi cati extraterestri vin, timpul ramas si cati roboti ai pregatit.
 5. Cand totalul e exact, elibereaza butonul sau ridica degetul. Robotii pornesc automat dupa ~0,4 s.
 6. Fiecare robot poate opri un extraterestru. Robotii in plus apar pe rosu. Daca raman fara tinta la expirarea timpului, consuma scutul. Corecteaza dreptunghiul pana atunci pentru a evita penalizarea. Daca nu ai desenat nimic, extraterestrii lovesc scutul.
 7. Fiecare val începe cu pad-ul gol, ca formația să fie desenată de fiecare dată.
@@ -103,12 +103,13 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 - kicker „ECHIPA DE CLONE”
 - logo „BAZA X”
 - tagline scurt
-- trei pași vizuali: desenează minim 2×2 · rânduri × pe rând = roboți · totalul exact pornește roboții
+- trei instructiuni scurte cu explicatii si exemple la apasare
 - buton **START**
 
 ### In-game HUD
 - **Top bar:** brand compact + pill-uri `VAL` și `SCOR`.
-- **Card de obiectiv** (stanga sus) cu tinta, timpul ramas, numarul de roboti si scutul. Cronometrul se coloreaza in ultimele 4 secunde.
+- **Deasupra pistei** se vad tinta, timpul ramas si numarul de roboti. Cronometrul se coloreaza in ultimele 4 secunde.
+- **Sub baza** se vad bara scutului si procentul ramas. Extraterestrii care scapa se reped in bariera. La impact se aud lovitura si alarma, iar bara marcheaza cu rosu pierderea.
 - **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
 - **Anunț de val:** cardul de obiectiv face un „pop”, fără banner suprapus peste joc.
 

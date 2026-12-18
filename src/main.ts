@@ -69,6 +69,9 @@ const waveNameEl = document.getElementById('wave-name')!;
 const scoreValueEl = document.getElementById('score-value')!;
 const objectiveCardEl = document.getElementById('objective-card')!;
 const targetNumEl = document.getElementById('target-num')!;
+const baseHealth = document.getElementById('base-health')!;
+const damageLabel = document.getElementById('damage')!;
+const readout = document.getElementById('readout')!;
 const shieldRiskEl = document.getElementById('shield-risk')!;
 const bonusEl = document.getElementById('time-bonus')!;
 const bonusBadge = document.querySelector<HTMLElement>('.time-badge')!;
@@ -134,6 +137,24 @@ function setShield(value: number) {
   shieldFillEl.style.width = `${state.shield}%`;
   shieldTextEl.textContent = `${Math.round(state.shield)}%`;
   shieldFillEl.classList.toggle('low', state.shield <= 35);
+}
+
+function clearDamage() {
+  baseHealth.classList.remove('hurt');
+  damageLabel.hidden = true;
+  shieldRiskEl.style.width = '0%';
+}
+
+function loseShield(value: number) {
+  const damage = state.shield - value;
+  setShield(value);
+  baseHealth.classList.add('hurt');
+  shieldRiskEl.style.left = value + '%';
+  shieldRiskEl.style.width = damage + '%';
+  damageLabel.textContent = '−' + damage + '%';
+  damageLabel.hidden = false;
+  sound.shield();
+  timeline.after(950, clearDamage);
 }
 
 function updateComboBadge() {
@@ -240,11 +261,19 @@ function spawnWaveAliens(count: number) {
   }
 }
 
+// Only the survivors break formation and dive into the barrier.
+let strike: { attackers: Set<Alien>; start: number } | null = null;
+const DIVE_MS = 490;
 function positionInvaders() {
   const depth = aliens.at(-1)?.rowOffset ?? 0;
   const progress = state.phase === 'start' ? 0 : approachProgress(state.waveNumber, WAVE_TIME - state.timeLeft);
   const rear = approachZ(ctx.spawnZ, depth, progress);
-  for (const alien of aliens) alien.group.position.z = rear + alien.rowOffset;
+  const dive = strike ? clamp((timeline.now - strike.start) / DIVE_MS, 0, 1) : 0;
+  for (const alien of aliens) {
+    const z = rear + alien.rowOffset;
+    alien.group.position.z = strike?.attackers.has(alien)
+      ? THREE.MathUtils.lerp(z, -1.32, dive * dive) : z;
+  }
   return progress;
 }
 
@@ -297,11 +326,13 @@ function syncUI() {
   const risk = resolving ? 0 : surplusDamage(extra, state.shield);
   shieldRiskEl.style.left = (state.shield - risk) + '%';
   shieldRiskEl.style.width = risk + '%';
-  objectiveCardEl.classList.toggle('at-risk', risk > 0);
+  baseHealth.classList.toggle('at-risk', risk > 0);
   shieldTextEl.textContent = risk ? `${state.shield}% → ${state.shield - risk}%` : `${state.shield}%`;
-  let hint = `Trage pe diagonala pentru ${target} roboti.`;
+  readout.classList.toggle('hidden', !t && !incomplete && !resolving);
+  readout.classList.toggle('under-attack', resolving && t < target);
+  let hint = '';
   if (incomplete) {
-    hint = draft.rows === 1 && draft.cols === 1 ? 'Trage pe diagonala.'
+    hint = draft.rows === 1 && draft.cols === 1 ? 'Minim 2 × 2.'
       : draft.rows === 1 ? 'Trage in sus sau in jos.' : 'Trage la stanga sau la dreapta.';
   } else if (t === target) {
     hint = drag ? 'Perfect! Da drumul.' : 'La atac!';
@@ -442,27 +473,28 @@ function sendRobots() {
   state.combo = result.combo;
   state.bestCombo = Math.max(state.bestCombo, state.combo);
   state.score += result.points;
-  setShield(result.shield);
+  if (diff === 0) setShield(result.shield);
 
   if (t === 0) {
-    showFeedback(`Timpul a expirat! Scut −${damage}%`, 'bad');
+    showFeedback('Baza e atacata!', 'bad');
   } else if (diff === 0) {
     state.perfectWaves += 1;
     showFeedback(`Perfect! +${result.points} puncte (${result.bonus} din viteza)`, 'good');
   } else if (diff < 0) {
-    showFeedback(`Scut −${damage}% · +${result.points} puncte`, 'bad');
+    showFeedback(`${diff === -1 ? 'Lipseste un robot' : 'Lipsesc ' + -diff} · +${result.points} puncte`, 'bad');
   } else {
     showFeedback(`${diff} fara tinta. Scut −${damage}% · 0 puncte`, 'bad');
-    sound.shield();
   }
   syncUI();
+  if (diff > 0) loseShield(result.shield);
 
   // Assign individual targets in the same order as the board preview.
   positionInvaders();
   const aliveAliens = aliens.filter(a => a.alive);
   const aliensToHit = Math.min(t, aliveAliens.length);
   // Pick the aliens closest to the base (frontmost) so the clash happens near the defense line.
-  const alienTargets = aliveAliens.slice().sort((a, b) => b.group.position.z - a.group.position.z).slice(0, aliensToHit);
+  aliveAliens.sort((a, b) => b.group.position.z - a.group.position.z);
+  const alienTargets = aliveAliens.slice(0, aliensToHit);
 
   const slots = planAttack(robots.map(r => r.group.position), alienTargets.map(a => a.group.position), state.cols);
   for (let i = 0; i < robots.length; i++) {
@@ -494,24 +526,29 @@ function sendRobots() {
     if (diff === 0) timeline.after(175, () => sound.victory());
   });
 
-  // Resolve aftermath
-  timeline.after(RESOLVE_MS, () => {
-    // any remaining alive aliens are leaks (if we sent too few)
-    const remaining = aliens.filter(a => a.alive);
-    if (diff < 0 && remaining.length > 0) {
-      for (const a of remaining) {
+  const attackers = new Set(aliveAliens.slice(aliensToHit));
+  const strikeStart = aliensToHit ? IMPACT_MS : 0;
+  if (attackers.size) {
+    strike = { attackers, start: timeline.now + strikeStart };
+    timeline.after(strikeStart, () => sound.dive());
+  }
+
+  timeline.after(attackers.size ? strikeStart + DIVE_MS : RESOLVE_MS, () => {
+    if (attackers.size) {
+      for (const a of attackers) {
         a.alive = false;
         a.group.visible = false;
-        spawnBurst(0xff6a9a, a.group.position.clone().add(new THREE.Vector3(0, 0.55, 0.4)), remaining.length > 24 ? 2 : 5, 3.2);
+        const contact = new THREE.Vector3(a.group.position.x, 0.41, -1.32);
+        spawnBurst(0xff604f, contact, attackers.size > 24 ? 2 : 7, 3.2);
       }
+      strike = null;
       screenShake(0.18, 160);
-      sound.shield();
-    } else {
-      // clean any leftovers (shouldn't happen when exact/over)
-      for (const a of remaining) { a.alive = false; a.group.visible = false; }
+      loseShield(result.shield);
+      showFeedback(`Baza lovita! Scut −${damage}%`, 'bad');
+      handles.placeReadout(t ? state : null);
     }
 
-    timeline.after(650, () => {
+    timeline.after(attackers.size ? 1200 : 650, () => {
       clearAliens();
       clearRobots();
       clearEffects();
@@ -623,10 +660,6 @@ canvas.addEventListener('pointerup', e => {
   applySelection(isFormation(rect) ? rect : previous);
   cursor(handles.hit(e, hoverCell, state), hoverCell);
   if (isFormation(rect)) maybeAutoSend();
-  else if (!total()) {
-    objectiveHintEl.textContent = 'Trage pe diagonala. Minim 2 × 2.';
-    handles.placeReadout(null);
-  }
 });
 canvas.addEventListener('pointerleave', () => {
   hoverCell = null;
@@ -681,6 +714,8 @@ function returnToMenu() {
   pauseDialog.close();
   cancelAutoSend();
   timeline.clear();
+  strike = null;
+  clearDamage();
   ctx.camera.userData.shakeUntil = 0;
   sound.reset();
   clearEffects();
@@ -762,8 +797,10 @@ function animate() {
   // The defense line heats up with the squad's actual progress.
   const pressure = positionInvaders();
   const defenseMat = defenseLine.material as THREE.MeshStandardMaterial;
-  defenseMat.emissiveIntensity = 0.75 + Math.sin(t * 4) * 0.28 + pressure * 1.6;
-  defenseMat.emissive.setHex(pressure > 0.65 ? 0xff5a3a : 0xff7a4a);
+  const hurt = baseHealth.classList.contains('hurt');
+  defenseMat.emissiveIntensity = hurt ? 0.5 : 0.75 + Math.sin(t * 4) * 0.28 + pressure * 1.6;
+  defenseMat.emissive.setHex(hurt ? 0xff173e : pressure > 0.65 ? 0xff5a3a : 0xff7a4a);
+  (defenseCore.material as THREE.MeshBasicMaterial).color.setHex(hurt ? 0xff3d50 : 0xffe2b8);
   (defenseGlow.material as THREE.MeshBasicMaterial).opacity = 0.1 + pressure * 0.26 + Math.sin(t * 4) * 0.025;
   (defenseCore.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(t * 5) * 0.12;
 
@@ -800,7 +837,10 @@ function animate() {
     if (!alien.alive) continue;
     if (alien.state === 'march') {
       // Float from the far top of the screen down (+Z) toward the defense line.
-      g.position.y = 0.22 + Math.sin(t * 3 + alien.bobOffset) * 0.07;
+      const dive = strike?.attackers.has(alien) ? clamp((now - strike.start) / DIVE_MS, 0, 1) : 0;
+      g.position.y = 0.22 + Math.sin(t * 3 + alien.bobOffset) * 0.07 +
+        (reduceMotion.matches ? 0 : Math.sin(dive * Math.PI) * 0.56);
+      g.rotation.z = -dive * 0.7;
       g.rotation.y = -Math.PI / 2 + Math.sin(t * 2.4 + alien.bobOffset) * 0.12;
       const blink = Math.min(1, Math.abs(Math.sin(t * 0.8 + alien.bobOffset)) * 18);
       g.userData.eye.scale.y = reduceMotion.matches ? 1 : Math.max(0.07, blink);

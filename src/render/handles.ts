@@ -69,8 +69,8 @@ export function createHandles(camera: PerspectiveCamera) {
       y = Math.max(top, right.y - h / 2);
     } else if (rect && nearTop && last.y + h + gap < bottom) {
       y = last.y + gap;
-    } else if (!rect) {
-      y = top - h - 6;
+    } else if (!rect || (nearTop && readout.classList.contains('under-attack'))) {
+      y = top + gap;
     }
     place(readout, Math.max(6, Math.min(innerWidth - w - 6, x)), Math.max(4, y));
   }
