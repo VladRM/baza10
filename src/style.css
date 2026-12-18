@@ -971,8 +971,11 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 #base-health .shield-text { min-width: 38px; font-size: 14px; white-space: nowrap; }
 #base-health.hurt { border-color: #ff806f; background: #361c32; }
 #base-health.hurt .shield-text, #base-health.hurt svg { color: #ffab91; }
-#base-health.hurt #shield-risk { background: #ff644f; }
-#damage {
+#base-health.hurt #shield-risk { background: linear-gradient(90deg, #ff644f, #ffa391); }
+#base-health.healing { border-color: #7ec6a4; background: #112d30; }
+#base-health.healing .shield-text, #base-health.healing svg { color: #a7f9c2; }
+#base-health.healing #shield-risk { background: linear-gradient(90deg, #62d99e, #c0ffcf); }
+#shield-change {
   position: absolute;
   bottom: 105%;
   right: 0;
@@ -983,6 +986,7 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   font-size: 17px;
   font-weight: 700;
 }
+#base-health.healing #shield-change { color: #d7ffe3; background: #226141; }
 .howto { align-items: start; margin-bottom: 10px; }
 .howto-step { text-align: left; }
 .howto-step {

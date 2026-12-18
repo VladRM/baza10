@@ -1,10 +1,10 @@
-import { durations, fixedRows, guidedRect, segmentProblem, throughTens, framePosition, formationIndex, limit, type Mode } from './game/levels';
+import { durations, fixedRows, guidedRect, segmentProblem, additionThroughTens, framePosition, formationIndex, limit, type Mode } from './game/levels';
 import { createSegments } from './render/segments';
 import './style.css';
 import { sound } from './game/sound';
 import { approachProgress, approachZ } from './game/approach';
 import { FIRE_MS, IMPACT_MS, RESOLVE_MS, planAttack } from './game/attack';
-import { scoreWave, speedBonus, surplusDamage, comboMultiplier, WAVE_TIME } from './game/scoring';
+import { scoreWave, speedBonus, surplusDamage, comboMultiplier, WAVE_TIME, WRONG_ANSWER_COST } from './game/scoring';
 import { Timeline } from './game/timeline';
 import { createHandles } from './render/handles';
 import {
@@ -14,7 +14,7 @@ import {
 import * as THREE from 'three';
 import { createScene } from './render/scene';
 import { launchRobot, animateAttack, markSurplus, createRobot, createAlien, disposeRobot, disposeAlien, Robot, Alien } from './render/robots';
-import { createWavePlan, WaveDef } from './game/missions';
+import { createWavePlan, createAdvancedWaves, WaveDef } from './game/missions';
 
 type Phase = 'start' | 'playing' | 'resolving' | 'gameover';
 
@@ -45,11 +45,12 @@ const pauseDialog = document.querySelector<HTMLDialogElement>('#pause-dialog')!;
 const robots: Robot[] = [];
 const aliens: Alien[] = [];
 
-// Each run follows a wave plan: values never repeat (until the whole 30-value
-// set is exhausted) and buckets grow progressively from 4 up to 72.
+// Multiplication advances through all 30 targets, then keeps the hardest group.
 let wavePlan: WaveDef[] = createWavePlan();
 function waveFor(waveNumber: number): WaveDef {
-  while (wavePlan.length < waveNumber) wavePlan = wavePlan.concat(createWavePlan());
+  while (wavePlan.length < waveNumber) {
+    wavePlan.push(...createAdvancedWaves(wavePlan.length, wavePlan[wavePlan.length - 1].target));
+  }
   return wavePlan[waveNumber - 1];
 }
 
@@ -72,7 +73,7 @@ const scoreValueEl = document.getElementById('score-value')!;
 const objectiveCardEl = document.getElementById('objective-card')!;
 const targetNumEl = document.getElementById('target-num')!;
 const baseHealth = document.getElementById('base-health')!;
-const damageLabel = document.getElementById('damage')!;
+const shieldChangeLabel = document.getElementById('shield-change')!;
 const readout = document.getElementById('readout')!;
 const shieldRiskEl = document.getElementById('shield-risk')!;
 const bonusEl = document.getElementById('time-bonus')!;
@@ -106,34 +107,38 @@ let duration: number = WAVE_TIME;
 let fixed = 0;
 let initial = 0;
 let quantity = 0;
+let missedAnswer = false;
+let shieldEffectTimer: number | null = null;
+let shieldPulse: Animation | null = null;
 const panel = document.getElementById('segments')!;
 const operator = equationEl.querySelector('.eq-op')!;
 const selectedMode = () => document.querySelector<HTMLInputElement>('input[name=mode]:checked')!.value as Mode;
 function explain() {
   const [lesson, example] = {
-    guided: ['Ai deja prima coloana. Trage spre dreapta ca sa adaugi coloane.', 'Pentru 6 extraterestri si 2 randuri, alege coloana 3. Ai 2 × 3 = 6 roboti.'],
+    guided: ['Ai deja prima coloana. Apasa pe grila ca sa alegi numarul de coloane.', 'Pentru 6 extraterestri si 2 randuri, alege coloana 3. Ai 2 × 3 = 6 roboti.'],
     free: ['Trage pe diagonala. Poti ajusta dreptunghiul din orice colt.', 'Pentru 6 extraterestri poti face 2 × 3 sau 3 × 2. Ai nevoie de cel putin 2 randuri si 2 coloane.'],
     segments: ['Alege pe grila de jos cate puncte adaugi sau scoti. Un rand are 10 puncte, cate 5 de fiecare parte.', 'Fiecare rand de sus are 10 locuri. Ai 8 roboti si vin 13? Alege 5 puncte jos. Doi roboti completeaza prima grupa si trei incep grupa urmatoare.'],
   }[selectedMode()];
   document.getElementById('lesson')!.textContent = lesson;
   document.getElementById('example')!.textContent = example;
+  const penalty = document.getElementById('answer-penalty')!;
+  penalty.hidden = selectedMode() === 'free';
+  penalty.textContent = `Fiecare alegere gresita costa ${WRONG_ANSWER_COST} puncte de scut. Un raspuns corect din prima repara scutul.`;
 }
 document.getElementById('modes')!.onchange = explain;
 explain();
 function total() { return mode === 'segments' ? quantity : state.rows * state.cols; }
-const segments = createSegments(amount => {
+const renderSegments = createSegments(amount => {
   if (mode !== 'segments' || state.phase !== 'playing' || autoSendTimer || pauseDialog.open) return;
   const result = initial + (state.wave.target < initial ? -amount : amount);
   if (result < 1 || result > limit) {
-    objectiveHintEl.textContent = result < 1 ? 'Pastreaza cel putin un robot.' : 'Ai doar 40 de locuri.';
-    segments.cancel();
+    penalizeAnswer(result < 1 ? 'Pastreaza cel putin un robot.' : 'Ai doar 40 de locuri.');
     return;
   }
   quantity = result;
   rebuildRobots();
   sound.select(quantity, quantity > state.wave.target);
-  maybeAutoSend();
-  syncUI();
+  confirmAnswer();
 });
 const marks = Array.from({ length: limit }, () => {
   const mark = document.createElement('span');
@@ -196,22 +201,44 @@ function setShield(value: number) {
   shieldFillEl.classList.toggle('low', state.shield <= 35);
 }
 
-function clearDamage() {
-  baseHealth.classList.remove('hurt');
-  damageLabel.hidden = true;
-  shieldRiskEl.style.width = '0%';
+function clearShieldEffect() {
+  if (shieldEffectTimer !== null) timeline.cancel(shieldEffectTimer);
+  shieldEffectTimer = null;
+  shieldPulse?.cancel();
+  shieldPulse = null;
+  baseHealth.classList.remove('hurt', 'healing');
+  shieldChangeLabel.hidden = true;
+  syncShieldRisk();
 }
 
-function loseShield(value: number) {
-  const damage = state.shield - value;
+function changeShield(value: number) {
+  const previous = state.shield;
+  const delta = value - previous;
+  if (delta === 0) return;
+
+  const damaged = delta < 0;
   setShield(value);
-  baseHealth.classList.add('hurt');
-  shieldRiskEl.style.left = value + '%';
-  shieldRiskEl.style.width = damage + '%';
-  damageLabel.textContent = '−' + damage + '%';
-  damageLabel.hidden = false;
-  sound.shield();
-  timeline.after(950, clearDamage);
+  baseHealth.classList.toggle('hurt', damaged);
+  baseHealth.classList.toggle('healing', !damaged);
+  baseHealth.classList.remove('at-risk');
+  shieldRiskEl.style.left = `${Math.min(previous, value)}%`;
+  shieldRiskEl.style.width = `${Math.abs(delta)}%`;
+  shieldChangeLabel.textContent = `${damaged ? '−' : '+'}${Math.abs(delta)}%`;
+  shieldChangeLabel.hidden = false;
+  if (damaged) sound.shield();
+
+  shieldPulse?.cancel();
+  if (!reduceMotion.matches) {
+    const glow = damaged ? '#ff806f65' : '#8bf5ab65';
+    const shadow = 'inset 0 1px #ffffff18, 0 3px 6px #030816ab';
+    shieldPulse = baseHealth.animate([
+      { boxShadow: `${shadow}, 0 0 0 0 ${glow}, 0 0 15px ${glow}` },
+      { boxShadow: `${shadow}, 0 0 0 4px #00000000, 0 0 15px #00000000` },
+    ], { duration: 540, easing: 'ease-out' });
+  }
+
+  if (shieldEffectTimer !== null) timeline.cancel(shieldEffectTimer);
+  shieldEffectTimer = timeline.after(950, clearShieldEffect);
 }
 
 function updateComboBadge() {
@@ -345,8 +372,7 @@ let drag: { id: number; anchor: PadCell; current: PadCell; previous: Selection; 
 let hoverCell: PadCell | null = null;
 
 function draftRect() {
-  if (!drag) return null;
-  if (mode === 'guided') return guidedRect(fixed, drag.current.col + 1);
+  if (!drag || mode !== 'free') return null;
   return drag.resize
     ? resizeFromCorner(drag.previous, drag.resize.corner, drag.current)
     : rectFromAnchor(drag.anchor, drag.current);
@@ -374,6 +400,15 @@ function syncTimer() {
   objectiveCardEl.classList.toggle('danger', seconds <= 4 && state.phase === 'playing' && !autoSendTimer);
 }
 
+function syncShieldRisk() {
+  if (shieldEffectTimer !== null) return;
+  const risk = state.phase === 'playing' ? surplusDamage(total() - state.wave.target, state.shield) : 0;
+  shieldRiskEl.style.left = (state.shield - risk) + '%';
+  shieldRiskEl.style.width = risk + '%';
+  baseHealth.classList.toggle('at-risk', risk > 0);
+  shieldTextEl.textContent = risk ? `${state.shield}% → ${state.shield - risk}%` : `${state.shield}%`;
+}
+
 function syncUI() {
   const t = total();
   const target = state.wave.target;
@@ -390,11 +425,7 @@ function syncUI() {
 
   const extra = Math.max(0, t - target);
   bonusBadge.classList.toggle('forfeit', extra > 0);
-  const risk = resolving ? 0 : surplusDamage(extra, state.shield);
-  shieldRiskEl.style.left = (state.shield - risk) + '%';
-  shieldRiskEl.style.width = risk + '%';
-  baseHealth.classList.toggle('at-risk', risk > 0);
-  shieldTextEl.textContent = risk ? `${state.shield}% → ${state.shield - risk}%` : `${state.shield}%`;
+  syncShieldRisk();
   readout.classList.toggle('hidden', !t && !incomplete && !resolving);
   readout.classList.toggle('under-attack', resolving && t < target);
   let hint = '';
@@ -404,7 +435,8 @@ function syncUI() {
   } else if (t === target) {
     hint = drag ? 'Perfect! Da drumul.' : 'La atac!';
   } else if (t > target) {
-    hint = `${extra} in plus · Scut −${risk}%`;
+    const cost = surplusDamage(extra, state.shield);
+    hint = mode === 'free' ? `${extra} in plus · Scut −${cost}%` : `${extra} in plus`;
   } else if (t > 0) {
     hint = target - t === 1 ? 'Mai trebuie un robot.' : `Mai trebuie ${target - t} roboti.`;
   }
@@ -426,7 +458,7 @@ function syncUI() {
     eqTotalEl.textContent = String(target);
     objectiveHintEl.textContent = 'Alege coloana →';
   } else if (mode === 'segments') {
-    segments.render(initial, t, target, resolving || !!autoSendTimer);
+    renderSegments(initial, t, target, state.phase !== 'playing' || autoSendTimer !== null);
     eqRowsEl.textContent = String(initial);
     const ask = t === initial && !resolving;
     operator.textContent = (ask ? target : t) < initial ? '−' : '+';
@@ -468,6 +500,29 @@ function maybeAutoSend() {
   autoSendTimer = timeline.after(mode === 'segments' ? 850 : 420, sendRobots);
 }
 
+function confirmAnswer() {
+  if (total() === state.wave.target) {
+    hideFeedback();
+    maybeAutoSend();
+    syncUI();
+  } else {
+    penalizeAnswer();
+  }
+}
+
+function penalizeAnswer(message = 'Alegere gresita.') {
+  missedAnswer = true;
+  const damage = Math.min(state.shield, WRONG_ANSWER_COST);
+  changeShield(state.shield - damage);
+  showFeedback(`${message} Scut −${damage}%`, 'bad');
+  if (state.shield === 0) {
+    // Let the player see the final hit before opening the results.
+    state.phase = 'resolving';
+    timeline.after(950, endGame);
+  }
+  syncUI();
+}
+
 function spawnBurst(color: number, center: THREE.Vector3, count = 24, speed = 4) {
   for (let i = 0; i < count; i++) {
     const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
@@ -491,7 +546,8 @@ function beginWave(waveNumber: number) {
   state.phase = 'playing';
   state.timeLeft = duration;
   if (mode === 'segments') {
-    const problem = segmentProblem(waveNumber);
+    const previous = waveNumber > 1 ? { initial, target: state.wave.target } : undefined;
+    const problem = segmentProblem(waveNumber, previous);
     initial = quantity = problem.initial;
     state.wave = { id: 's' + waveNumber, bucket: 0, target: problem.target, label: problem.target + ' extraterestri' };
   } else {
@@ -499,6 +555,7 @@ function beginWave(waveNumber: number) {
     if (mode === 'guided') fixed = fixedRows(state.wave.target);
   }
   Object.assign(state, EMPTY);
+  missedAnswer = false;
   hideFeedback();
   clearEffects();
   clearRobots();
@@ -526,6 +583,7 @@ function startRun() {
   state.combo = 0;
   state.bestCombo = 0;
   state.perfectWaves = 0;
+  clearShieldEffect();
   setShield(100);
   overlayEl.classList.add('hidden');
   startOverlayEl.classList.add('hidden');
@@ -570,18 +628,18 @@ function sendRobots() {
   if (t) sound.launch();
 
   const diff = t - target;
-  const result = scoreWave(target, t, state.timeLeft, state.combo, state.shield);
+  const result = scoreWave(target, t, state.timeLeft, state.combo, state.shield, !missedAnswer);
   const damage = state.shield - result.shield;
   state.combo = result.combo;
   state.bestCombo = Math.max(state.bestCombo, state.combo);
   state.score += result.points;
-  if (diff === 0) setShield(result.shield);
+  if (diff === 0) changeShield(result.shield);
 
   if (t === 0) {
     showFeedback('Baza e atacata!', 'bad');
   } else if (diff === 0) {
     state.perfectWaves += 1;
-    const breakdown = mode === 'segments' ? throughTens(initial, t) : '';
+    const breakdown = mode === 'segments' ? additionThroughTens(initial, t) : '';
     if (breakdown) {
       showFeedback(breakdown, 'good');
     } else {
@@ -593,7 +651,7 @@ function sendRobots() {
     showFeedback(`${diff} fara tinta. Scut −${damage}% · 0 puncte`, 'bad');
   }
   syncUI();
-  if (diff > 0) loseShield(result.shield);
+  if (diff > 0) changeShield(result.shield);
 
   // Assign individual targets in the same order as the board preview.
   positionInvaders();
@@ -650,7 +708,7 @@ function sendRobots() {
       }
       strike = null;
       screenShake(0.18, 160);
-      loseShield(result.shield);
+      changeShield(result.shield);
       showFeedback(`Baza lovita! Scut −${damage}%`, 'bad');
       placeMath(boardRect());
     }
@@ -698,7 +756,6 @@ function releaseDrag() {
 }
 
 function cancelDrag(e?: PointerEvent) {
-  if (mode === 'segments' && !e) segments.cancel();
   if (e && e.pointerId !== drag?.id) return;
   if (!drag) {
     if (hoverCell) {
@@ -712,7 +769,7 @@ function cancelDrag(e?: PointerEvent) {
   releaseDrag();
   hoverCell = null;
   canvas.style.cursor = 'default';
-  applySelection(previous);
+  if (mode === 'free') applySelection(previous);
 }
 
 canvas.addEventListener('pointerdown', e => {
@@ -729,13 +786,14 @@ canvas.addEventListener('pointerdown', e => {
   drag = { id: e.pointerId, anchor, current: anchor, previous: { startRow, startCol, rows, cols } };
   hoverCell = null;
   cursor(corner, anchor);
+  if (mode === 'guided') return;
   if (corner) {
     // Grabbing the handle at its edge must not immediately add a row or column.
     const center = padCellPosition(anchor.row, anchor.col);
     drag.resize = { corner, offsetX: center.x - point.x, offsetZ: center.z - point.z };
     syncUI();
   } else {
-    applySelection(mode === 'guided' ? draftRect()! : EMPTY);
+    applySelection(EMPTY);
   }
 });
 
@@ -743,6 +801,7 @@ canvas.addEventListener('pointermove', e => {
   if (mode === 'segments' || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
   const cell = pointerCell(padPoint(e), !!drag);
   if (drag) {
+    if (mode === 'guided') return;
     if (!cell || (cell.row === drag.current.row && cell.col === drag.current.col)) return;
     drag.current = cell;
     applySelection(draftRect()!);
@@ -760,6 +819,19 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   if (!drag || drag.id !== e.pointerId) return;
   const point = padPoint(e);
+  if (mode === 'guided') {
+    const cell = pointerCell(point);
+    const column = drag.anchor.col;
+    releaseDrag();
+    if (cell?.col !== column) return;
+    if (column === 0) {
+      penalizeAnswer('Alege cel putin 2 coloane.');
+      return;
+    }
+    applySelection(guidedRect(fixed, column + 1));
+    confirmAnswer();
+    return;
+  }
   drag.current = pointerCell(point, true) ?? drag.current;
   const rect = draftRect()!;
   const previous = drag.previous;
@@ -823,7 +895,7 @@ function returnToMenu() {
   cancelAutoSend();
   timeline.clear();
   strike = null;
-  clearDamage();
+  clearShieldEffect();
   ctx.camera.userData.shakeUntil = 0;
   sound.reset();
   clearEffects();

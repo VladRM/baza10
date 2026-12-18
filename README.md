@@ -8,15 +8,17 @@ Alege misiunea si timpul pe val inainte de START. Poti reveni la meniu cu butonu
 
 | Misiune | Cum joci |
 |---|---|
-| Adunari si scaderi | Alege pe tabla de jos grupul de adaugat sau de scos. Apasa pe ultimul punct sau trage pana la el. Raspunsul se verifica la eliberare. |
-| Inmultire ghidata | Prima coloana fixeaza numarul de randuri. Apasa pe grila sau trage spre dreapta pentru a alege numarul de coloane. Pentru 18 extraterestri si 3 randuri, alege coloana 6. |
+| Adunari si scaderi | Alege pe tabla de jos grupul de adaugat sau de scos. Apasa pe ultimul punct din grup ca sa confirmi alegerea. |
+| Inmultire ghidata | Prima coloana fixeaza numarul de randuri. Apasa pe grila pentru a alege numarul de coloane. Pentru 18 extraterestri si 3 randuri, alege coloana 6. |
 | Inmultire libera | Deseneaza un dreptunghi de cel putin 2 × 2. Trage de oricare colt pentru a-l redimensiona. |
 
 Sus sunt patru randuri de cate 10 roboti. Jos alegi pana la 20 de unitati pe doua randuri de cate 10. Fiecare rand este impartit in doua grupe de 5. Pentru a adauga 16, selecteaza al saselea patrat de pe randul al doilea. La fiecare incercare pornesti de la numarul initial.
 
-Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fiecare loc eliberat. La trecerea peste o zece, jocul descompune calculul. De exemplu, 24 + 16 devine 24 + 6 + 10 = 40.
+Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fiecare loc eliberat. La adunare, jocul arata si pasii de completare a zecilor. De exemplu, pentru 24 + 16 = 40 afiseaza si 24 + 6 + 10 = 40. La scadere, cantitatea selectata apare ca un singur numar.
 
-Primele opt valuri introduc progresiv grupele de 5, trecerea peste 10 si operatii pana la 40. Apoi adunarile si scaderile alterneaza cu valori aleatorii.
+Exercitiile de adunare si scadere sunt alese aleatoriu de la primul val si alterneaza ca operatie. Primele patru raman sub 10, urmatoarele trec peste 10, apoi peste 20. Din valul 13 apar diferente de 14–20 de unitati si rezultate pana la 40.
+
+La adunari si scaderi si la inmultirea ghidata, fiecare alegere gresita costa imediat 5 puncte de scut. Bonusul de reparatie de 5 puncte se acorda doar la un raspuns corect din prima. Daca timpul expira, se aplica regulile obisnuite pentru robotii trimisi.
 
 La inmultirea ghidata, robotii suplimentari ocupa coloanele din dreapta. Pentru tinta 9, la 3 × 4 intreaga coloana a patra ramane la baza.
 
@@ -97,7 +99,7 @@ Pad-ul 8×9 limitează valorile formabile la produse `r × c` cu `2 ≤ r ≤ 8`
 | 4 | 42, 45, 48, 49, 54 | 22–26 |
 | 5 | 56, 63, 64, 72 | 27–30 |
 
-La fiecare run, `createWavePlan()` parcurge grupurile în ordine (deci dificultatea crește), dar **amestecă valorile în interiorul fiecărui grup**, ca succesiunea să nu pară o listă ordonată. Primul val e mereu 4 sau 6. Nicio valoare nu se repetă în cele 30 de valuri; după 30, planul se reia.
+La fiecare run, `createWavePlan()` parcurge grupurile în ordine (deci dificultatea crește), dar **amestecă valorile în interiorul fiecărui grup**, ca succesiunea să nu pară o listă ordonată. Primul val e mereu 4 sau 6. Nicio valoare nu se repetă în cele 30 de valuri; dupa valul 30, jocul amesteca din nou doar ultima grupa.
 
 **Numere prime:** nu pot apărea ca țintă cât timp regula e „rânduri × pe rând = total” cu ambii factori ≥ 2. Ar necesita o mecanică separată (de exemplu un val „boss prim” cu alt tip de provocare).
 
@@ -117,7 +119,7 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 ### In-game HUD
 - **Top bar:** brand compact + pill-uri `VAL` și `SCOR`.
 - **Deasupra pistei** se vad tinta, timpul ramas si numarul de roboti. Cronometrul se coloreaza in ultimele 4 secunde.
-- **Sub baza** se vad bara scutului si procentul ramas. Extraterestrii care scapa se reped in bariera. La impact se aud lovitura si alarma, iar bara marcheaza cu rosu pierderea.
+- **Sub baza** se vad bara scutului si procentul ramas. Extraterestrii care scapa se reped in bariera. La impact se aud lovitura si alarma, iar bara evidentiaza segmentul pierdut in rosu. Cand scutul se repara, segmentul recuperat se coloreaza in verde. Un halou scurt marcheaza ambele schimbari.
 - **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
 - **Anunț de val:** cardul de obiectiv face un „pop”, fără banner suprapus peste joc.
 

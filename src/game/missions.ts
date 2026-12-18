@@ -74,6 +74,14 @@ export function createWavePlan(): WaveDef[] {
   return plan;
 }
 
+export function createAdvancedWaves(completed: number, lastTarget: number): WaveDef[] {
+  const bucket = VALUE_BUCKETS.length - 1;
+  const targets = shuffle(VALUE_BUCKETS[bucket]);
+  // Avoid repeating the last target on the boundary between groups.
+  if (targets[0] === lastTarget) [targets[0], targets[1]] = [targets[1], targets[0]];
+  return targets.map((target, i) => makeWaveDef(completed + i + 1, target, bucket));
+}
+
 /** Wave definition for an arbitrary wave number (cycles the plan after 30). */
 export function makeWave(waveNumber: number): WaveDef {
   const cycleLength = ALL_TARGETS.length;

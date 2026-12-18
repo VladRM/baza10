@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixedRows, guidedRect, formationIndex, segmentProblem, throughTens, maxChange, limit, durations } from '../src/game/levels.ts';
-import { ALL_TARGETS } from '../src/game/missions.ts';
+import { fixedRows, guidedRect, formationIndex, segmentProblem, additionThroughTens, maxChange, limit, durations } from '../src/game/levels.ts';
+import { ALL_TARGETS, createWavePlan, createAdvancedWaves, VALUE_BUCKETS } from '../src/game/missions.ts';
 import { scoreWave } from '../src/game/scoring.ts';
 
 test('every guided problem can be solved from the bottom left within the board', () => {
@@ -41,16 +41,46 @@ test('guided surplus fills the fourth column when 3 × 4 defends against nine', 
   assert.deepEqual(surplus, [[0, 3], [1, 3], [2, 3]]);
 });
 
-test('higher waves use all four tens and both rows of selectable units', () => {
-  const problems = Array.from({ length: 8 }, (_, i) => segmentProblem(i + 1));
-  assert.ok(problems.some(p => p.target === 40));
-  assert.ok(problems.some(p => p.initial - p.target === 20));
-  assert.ok(problems.some(p => p.target - p.initial > 10));
+test('segment questions widen their range and avoid immediately reversing the same pair', () => {
+  let previous;
+  for (let wave = 1; wave <= 32; wave++) {
+    const problem = segmentProblem(wave, previous);
+    const low = Math.min(problem.initial, problem.target);
+    const high = Math.max(problem.initial, problem.target);
+    if (previous) assert.notEqual(low + ':' + high,
+      Math.min(previous.initial, previous.target) + ':' + Math.max(previous.initial, previous.target));
+    if (wave <= 4) assert.ok(high < 10 && high - low <= 4);
+    else if (wave <= 8) assert.ok(low < 10 && high > 10 && high - low <= 9);
+    else if (wave <= 12) assert.ok(low > 10 && low < 20 && high > 20 && high - low >= 8);
+    else assert.ok(Math.floor(high / 10) - Math.floor(low / 10) === 2 && high - low >= 14);
+    previous = problem;
+  }
+});
+
+test('drawing from opposite ends of each stage produces different questions', t => {
+  const random = t.mock.method(Math, 'random', () => 0);
+  const waves = [1, 5, 9, 13];
+  const first = waves.map(wave => segmentProblem(wave));
+  random.mock.mockImplementation(() => 0.999999);
+  const last = waves.map(wave => segmentProblem(wave));
+  last.forEach((problem, i) => assert.notDeepEqual(problem, first[i]));
+  assert.equal(last.at(-1).target, limit);
+});
+
+test('multiplication advances through all groups before staying in the final group', () => {
+  const plan = createWavePlan();
+  assert.equal(new Set(plan.map(w => w.target)).size, ALL_TARGETS.length);
+  assert.deepEqual(plan.map(w => w.bucket),
+    VALUE_BUCKETS.flatMap((values, i) => values.map(() => i)));
+  const advanced = createAdvancedWaves(plan.length, plan.at(-1).target);
+  assert.deepEqual(advanced.map(w => w.target).sort((a, b) => a - b), VALUE_BUCKETS.at(-1));
+  assert.notEqual(advanced[0].target, plan.at(-1).target);
+  assert.ok(advanced[0].id.startsWith('w31-'));
 });
 
 test('breakdowns cross each intervening ten without redundant zero terms', () => {
-  assert.equal(throughTens(24, 40), '24 + 6 + 10 = 40');
-  assert.equal(throughTens(36, 16), '36 − 6 − 10 − 4 = 16');
-  assert.equal(throughTens(10, 20), '');
-  assert.equal(throughTens(8, 13), '8 + 2 + 3 = 13');
+  assert.equal(additionThroughTens(24, 40), '24 + 6 + 10 = 40');
+  assert.equal(additionThroughTens(31, 17), '');
+  assert.equal(additionThroughTens(10, 20), '');
+  assert.equal(additionThroughTens(8, 13), '8 + 2 + 3 = 13');
 });

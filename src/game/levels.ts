@@ -11,20 +11,19 @@ export function framePosition(index: number) {
   return { col: col * 0.89 + (col < 5 ? 0.45 : 0.54), row: Math.floor(index / 10) + 0.5 };
 }
 
-// Split at each intervening ten, in the direction of the operation.
-export function throughTens(start: number, end: number) {
-  const direction = Math.sign(end - start);
+// Show the additions needed to build each ten.
+export function additionThroughTens(start: number, end: number) {
+  const firstTen = (Math.floor(start / 10) + 1) * 10;
+  if (end <= firstTen) return '';
+
   const steps = [];
   let previous = start;
-  for (let n = start + direction; n !== end; n += direction) {
-    if (n % 10 === 0) {
-      steps.push(Math.abs(n - previous));
-      previous = n;
-    }
+  for (let ten = firstTen; ten < end; ten += 10) {
+    steps.push(ten - previous);
+    previous = ten;
   }
-  if (!steps.length) return '';
-  steps.push(Math.abs(end - previous));
-  return [start, ...steps].join(direction > 0 ? ' + ' : ' − ') + ' = ' + end;
+  steps.push(end - previous);
+  return [start, ...steps].join(' + ') + ' = ' + end;
 }
 
 export function formationIndex(row: number, col: number, rows: number, cols: number, guided: boolean) {
@@ -42,17 +41,30 @@ export function guidedRect(rows: number, cols: number) {
   return { startRow: MAX_ROWS - rows, startCol: 0, rows, cols };
 }
 
-// Start with groups of five, then practise making and breaking a ten.
-export function segmentProblem(wave: number) {
-  if (wave === 1) return { initial: 5, target: 8 };
-  if (wave === 2) return { initial: 9, target: 5 };
-  if (wave === 3) return { initial: 8, target: 13 };
-  if (wave === 4) return { initial: 14, target: 8 };
-  if (wave === 5) return { initial: 12, target: 25 };
-  if (wave === 6) return { initial: 27, target: 15 };
-  if (wave === 7) return { initial: 24, target: 40 };
-  if (wave === 8) return { initial: 36, target: 16 };
-  const change = 2 + Math.floor(Math.random() * (maxChange - 1));
-  const low = 2 + Math.floor(Math.random() * (limit - change - 1));
-  return wave % 2 ? { initial: low, target: low + change } : { initial: low + change, target: low };
+type SegmentProblem = { initial: number; target: number };
+
+const segmentStages = [
+  { low: [2, 7], high: [4, 9], change: [2, 4], tens: 0 },
+  { low: [5, 9], high: [11, 17], change: [4, 9], tens: 1 },
+  { low: [11, 19], high: [21, 29], change: [8, 14], tens: 1 },
+  { low: [12, 26], high: [27, limit], change: [14, maxChange], tens: 2 },
+].map(({ low, high, change, tens }) => {
+  const pairs: [number, number][] = [];
+  for (let a = low[0]; a <= low[1]; a++) {
+    for (let b = high[0]; b <= high[1]; b++) {
+      if (b - a < change[0] || b - a > change[1]) continue;
+      if (Math.floor(b / 10) - Math.floor(a / 10) === tens) pairs.push([a, b]);
+    }
+  }
+  return pairs;
+});
+
+export function segmentProblem(wave: number, previous?: SegmentProblem): SegmentProblem {
+  // Four waves per stage. Keep the final range once the board limit is reached.
+  const stage = Math.min(segmentStages.length - 1, Math.floor((wave - 1) / 4));
+  const options = segmentStages[stage].filter(([a, b]) =>
+    !previous || a !== Math.min(previous.initial, previous.target)
+      || b !== Math.max(previous.initial, previous.target));
+  const [low, high] = options[Math.floor(Math.random() * options.length)];
+  return wave % 2 ? { initial: low, target: high } : { initial: high, target: low };
 }

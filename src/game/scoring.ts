@@ -1,4 +1,5 @@
 export const WAVE_TIME = 12;
+export const WRONG_ANSWER_COST = 5;
 const POINTS_PER_SECOND = 10;
 const SURPLUS_COST = 5;
 const MAX_SURPLUS_DAMAGE = 40;
@@ -16,11 +17,11 @@ export function surplusDamage(extra: number, shield: number) {
   return Math.min(shield, MAX_SURPLUS_DAMAGE, Math.max(0, extra) * SURPLUS_COST);
 }
 
-export function scoreWave(target: number, count: number, secondsLeft: number, combo: number, shield: number) {
+export function scoreWave(target: number, count: number, secondsLeft: number, combo: number, shield: number, canRepair = true) {
   if (count === target) {
     const bonus = speedBonus(secondsLeft);
     const base = Math.round((100 + target * 4) * comboMultiplier(combo + 1));
-    return { points: base + bonus, bonus, combo: combo + 1, shield: Math.min(100, shield + 5) };
+    return { points: base + bonus, bonus, combo: combo + 1, shield: canRepair ? Math.min(100, shield + 5) : shield };
   }
   if (count > target) {
     return { points: 0, bonus: 0, combo: 0, shield: shield - surplusDamage(count - target, shield) };

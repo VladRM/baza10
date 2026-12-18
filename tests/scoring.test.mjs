@@ -29,3 +29,10 @@ test('short and empty formations keep their usual damage without a speed bonus',
   assert.deepEqual(scoreWave(8, 6, 0, 2, 100), { points: 24, bonus: 0, combo: 0, shield: 84 });
   assert.deepEqual(scoreWave(6, 0, 0, 2, 100), { points: 0, bonus: 0, combo: 0, shield: 77 });
 });
+
+test('correcting a wrong answer earns normal points without repairing its shield loss', () => {
+  const firstTry = scoreWave(8, 8, 10, 0, 95);
+  const retry = scoreWave(8, 8, 10, 0, 95, false);
+  assert.deepEqual(retry, { ...firstTry, shield: 95 });
+  assert.equal(firstTry.shield, 100);
+});
