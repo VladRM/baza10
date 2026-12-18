@@ -98,11 +98,10 @@ export function emblemFinish() {
       }
       g.restore();
     }
-    g.rotate(Math.PI / 4);
-    g.beginPath();
-    g.roundRect(-38, -9, 76, 18, 5);
-    g.roundRect(-9, -38, 18, 76, 5);
-    g.fill();
+    g.font = '900 84px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('10', 0, 3);
   });
 }
 

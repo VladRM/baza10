@@ -1,4 +1,4 @@
-# Baza X: Echipa de Clone
+# Baza 10: Echipa de Clone
 
 Joc 3D in browser pentru exersarea inmultirii, adunarii si scaderii. Fiecare robot opreste un extraterestru. Cand numerele sunt egale, robotii pornesc automat la atac.
 
@@ -107,9 +107,9 @@ La fiecare run, `createWavePlan()` parcurge grupurile în ordine (deci dificulta
 
 ### Ecranul de titlu
 Card centrat peste scena 3D (HUD-ul de joc e ascuns):
-- emblemă hexagonală cu „×”
+- emblemă hexagonala cu „10”
 - kicker „ECHIPA DE CLONE”
-- logo „BAZA X”
+- logo „BAZA 10”
 - tagline scurt
 - selectoare pentru misiune si timp, cu explicatii si exemple la apasare
 - buton **START**
