@@ -1087,3 +1087,44 @@ details[open] .howto-step::after { content: '−'; }
   .title-card .hero { width:12%; top:1px; }
   .title-card .start-btn { padding:8px 26px; font-size:19px; }
 }
+
+#modes { grid-template-columns:repeat(4, minmax(0,1fr)); }
+#modes span { text-wrap:balance; padding-inline:8px; }
+@media (max-width:560px) {
+  #modes { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  #modes span { padding:6px; }
+  #modes b { margin:0; font-size:1.35em; }
+}
+#hangars { position:fixed; inset:0; pointer-events:none; }
+#hangars > * { position:absolute; translate:-50% -50%; }
+#hangars span:not([hidden]) {
+  display:grid; place-items:center;
+  font-size:clamp(11px,1.9vh,18px); font-weight:700; color:#071830;
+  background:var(--team); border-radius:6px;
+  min-width:1.6em; line-height:1.25;
+}
+#hangars div:not([hidden]) {
+  display:grid; grid-template-columns:repeat(var(--dots,1),auto); gap:3px;
+  color:var(--team); font-size:clamp(16px,3.8vh,34px); font-weight:700;
+}
+#hangars i { width:clamp(5px,1vh,11px); aspect-ratio:1; border-radius:50%; background:var(--team); }
+#segments.division:not([hidden]) { grid-template-rows:51% 49%; --unit:#83eeff; }
+#team-sizes:not([hidden]) {
+  display:grid; grid-template-columns:repeat(8,1fr);
+  gap:clamp(3px,1cqw,6px); padding:0 1% 1%;
+  pointer-events:auto; touch-action:manipulation;
+}
+#team-sizes button {
+  font:700 clamp(16px,6cqw,29px)/1 Fredoka,sans-serif; color:#f4faff;
+  background:linear-gradient(#335784,#182f52); border:1px solid #618abb;
+  border-radius:clamp(6px,2.4cqw,12px); cursor:pointer; padding:0;
+  box-shadow:inset 0 2px #ffffff18, 0 2px #020f2a;
+}
+#team-sizes button.incorrect { color:#ffd2be; background:#702f46; border-color:#ff887a; }
+#team-sizes button.correct { color:#08273a; background:#83eeba; border-color:#c3ffe3; }
+#team-sizes button:enabled:hover { border-color:#bdefff; }
+#segments.division #sum .equation { font-size:clamp(18px,21cqh,32px); }
+#segments.division #sum #readout { font-size:clamp(12px,11cqh,17px); }
+@container (height < 95px) {
+  #segments.division #sum #readout { font-size:11px; }
+}

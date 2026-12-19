@@ -1,3 +1,5 @@
+import { divisionProblem } from './game/division';
+import { createTeams } from './render/teams';
 import { durations, fixedRows, guidedRect, segmentProblem, additionThroughTens, framePosition, formationIndex, limit, type Mode } from './game/levels';
 import { createSegments } from './render/segments';
 import './style.css';
@@ -105,6 +107,8 @@ const hudEl = document.getElementById('hud')!;
 let mode: Mode = 'free';
 let duration: number = WAVE_TIME;
 let fixed = 0;
+let teamCount = 0;
+let teamSize = 0;
 let initial = 0;
 let quantity = 0;
 let missedAnswer = false;
@@ -115,6 +119,7 @@ const operator = equationEl.querySelector('.eq-op')!;
 const selectedMode = () => document.querySelector<HTMLInputElement>('input[name=mode]:checked')!.value as Mode;
 function explain() {
   const [lesson, example] = {
+    division: ['Imparte robotii in echipe egale. Alege cati roboti intra in fiecare echipa.', 'Ai 18 roboti si 3 echipe? Alege 6. In fiecare echipa intra 6 roboti, iar 3 × 6 = 18.'],
     guided: ['Ai deja prima coloana. Apasa pe grila ca sa alegi numarul de coloane.', 'Pentru 6 extraterestri si 2 randuri, alege coloana 3. Ai 2 × 3 = 6 roboti.'],
     free: ['Trage pe diagonala. Poti ajusta dreptunghiul din orice colt.', 'Pentru 6 extraterestri poti face 2 × 3 sau 3 × 2. Ai nevoie de cel putin 2 randuri si 2 coloane.'],
     segments: ['Alege pe grila de jos cate puncte adaugi sau scoti. Un rand are 10 puncte, cate 5 de fiecare parte.', 'Fiecare rand de sus are 10 locuri. Ai 8 roboti si vin 13? Alege 5 puncte jos. Doi roboti completeaza prima grupa si trei incep grupa urmatoare.'],
@@ -127,7 +132,25 @@ function explain() {
 }
 document.getElementById('modes')!.onchange = explain;
 explain();
-function total() { return mode === 'segments' ? quantity : state.rows * state.cols; }
+function total() {
+  if (mode === 'division') return teamCount * teamSize;
+  return mode === 'segments' ? quantity : state.rows * state.cols;
+}
+
+const teams = createTeams(ctx, handles.project, size => {
+  if (mode !== 'division' || state.phase !== 'playing' || autoSendTimer || pauseDialog.open) return;
+  const proposed = size * teamCount;
+  const difference = state.wave.target - proposed;
+  teams.propose(size, difference === 0);
+  if (difference) {
+    const reason = difference > 0 ? `Raman ${difference}` : `Lipsesc ${-difference}`;
+    penalizeAnswer(`${teamCount} × ${size} = ${proposed} · ${reason}.`);
+    return;
+  }
+  teamSize = size;
+  confirmAnswer();
+});
+
 const renderSegments = createSegments(amount => {
   if (mode !== 'segments' || state.phase !== 'playing' || autoSendTimer || pauseDialog.open) return;
   const result = initial + (state.wave.target < initial ? -amount : amount);
@@ -147,11 +170,15 @@ const marks = Array.from({ length: limit }, () => {
   return panel.appendChild(mark);
 });
 function placeMath(rect: Selection | null) {
-  if (mode === 'segments') {
-    const top = handles.project(0, 4.04).y;
+  if (!panel.hidden) {
+    const top = handles.project(0, mode === 'division' ? 5.4 : 4.04).y;
     panel.style.top = top + 'px';
     panel.style.height = (handles.project(0, 8).y - top) + 'px';
     panel.style.width = Math.min(innerWidth - 12, Math.max(265, 2 * (handles.project(9, 4).x - innerWidth / 2))) + 'px';
+    if (mode === 'division') {
+      teams.layout();
+      return;
+    }
     marks.forEach((mark, i) => {
       mark.hidden = i < quantity || i >= initial;
       if (mark.hidden) return;
@@ -379,7 +406,7 @@ function draftRect() {
 }
 
 function boardRect() {
-  if (mode === 'segments' || state.phase === 'start') return null;
+  if (!panel.hidden || state.phase === 'start') return null;
   return draftRect() ?? (total() ? state : mode === 'guided' ? guidedRect(fixed, 1) : null);
 }
 function updatePad() {
@@ -450,7 +477,20 @@ function syncUI() {
   eqRowsEl.textContent = String(draft?.rows ?? state.rows);
   eqColsEl.textContent = String(draft?.cols ?? state.cols);
   eqTotalEl.textContent = incomplete ? '–' : String(t);
-  if (mode === 'guided' && !t && !resolving) {
+  if (mode === 'division') {
+    teams.lock(state.phase !== 'playing' || autoSendTimer !== null);
+    readout.classList.remove('hidden');
+    equationEl.classList.remove('hidden');
+    operator.textContent = ':';
+    eqRowsEl.textContent = String(target);
+    eqColsEl.textContent = String(teamCount);
+    const expired = state.timeLeft <= 0 && resolving;
+    eqTotalEl.textContent = teamSize || expired ? String(target / teamCount) : '?';
+    objectiveHintEl.classList.toggle('hidden', resolving || missedAnswer && !teamSize);
+    objectiveHintEl.textContent = teamSize
+      ? `${teamCount} echipe × ${teamSize} roboti = ${target}`
+      : 'Cati roboti in fiecare echipa?';
+  } else if (mode === 'guided' && !t && !resolving) {
     readout.classList.remove('hidden');
     equationEl.classList.remove('hidden', 'inactive');
     eqRowsEl.textContent = String(fixed);
@@ -497,7 +537,9 @@ function maybeAutoSend() {
   if (state.phase !== 'playing' || total() !== state.wave.target || autoSendTimer !== null) return;
   canvas.style.cursor = 'default';
   sound.confirm();
-  autoSendTimer = timeline.after(mode === 'segments' ? 850 : 420, sendRobots);
+  let delay = mode === 'segments' ? 850 : 420;
+  if (mode === 'division') delay = teams.distribute(robots, timeline.now, reduceMotion.matches);
+  autoSendTimer = timeline.after(delay, sendRobots);
 }
 
 function confirmAnswer() {
@@ -545,7 +587,12 @@ function beginWave(waveNumber: number) {
   state.waveNumber = waveNumber;
   state.phase = 'playing';
   state.timeLeft = duration;
-  if (mode === 'segments') {
+  if (mode === 'division') {
+    const problem = divisionProblem(waveNumber, waveNumber > 1 ? state.wave.target : undefined);
+    teamCount = problem.teams;
+    teamSize = 0;
+    state.wave = { id: 'd' + waveNumber, bucket: problem.stage, target: problem.target, label: problem.target + ' extraterestri' };
+  } else if (mode === 'segments') {
     const previous = waveNumber > 1 ? { initial, target: state.wave.target } : undefined;
     const problem = segmentProblem(waveNumber, previous);
     initial = quantity = problem.initial;
@@ -560,6 +607,7 @@ function beginWave(waveNumber: number) {
   clearEffects();
   clearRobots();
   if (mode === 'segments') rebuildRobots();
+  if (mode === 'division') teams.prepare(robots, state.wave.target, teamCount);
   spawnWaveAliens(state.wave.target);
   syncUI();
   announceWave();
@@ -573,7 +621,12 @@ function startRun() {
   last = performance.now();
   mode = selectedMode();
   duration = durations[document.querySelector<HTMLInputElement>('input[name=time]:checked')!.value as keyof typeof durations];
-  panel.hidden = mode !== 'segments';
+  panel.hidden = mode !== 'segments' && mode !== 'division';
+  panel.classList.toggle('division', mode === 'division');
+  teams.visible(mode === 'division');
+  document.getElementById('group-picker')!.hidden = mode === 'division';
+  document.querySelector('.robot-label')!.textContent = mode === 'division' ? 'IN ECHIPE' : 'ROBOȚI';
+  marks.forEach(mark => mark.hidden = true);
   document.getElementById('board-labels')!.hidden = !panel.hidden;
   (panel.hidden ? hudEl : document.getElementById('sum')!).append(readout);
   operator.textContent = '×';
@@ -636,6 +689,11 @@ function sendRobots() {
   if (diff === 0) changeShield(result.shield);
 
   if (t === 0) {
+    if (mode === 'division') {
+      // Show the grouping after time runs out, without sending the robots.
+      teams.propose(target / teamCount, true);
+      teams.distribute(robots, timeline.now, reduceMotion.matches);
+    }
     showFeedback('Baza e atacata!', 'bad');
   } else if (diff === 0) {
     state.perfectWaves += 1;
@@ -661,11 +719,14 @@ function sendRobots() {
   aliveAliens.sort((a, b) => b.group.position.z - a.group.position.z);
   const alienTargets = aliveAliens.slice(0, aliensToHit);
 
-  const slots = planAttack(robots.map(r => r.group.position), alienTargets.map(a => a.group.position), mode === 'segments' ? 10 : state.cols);
-  for (let i = 0; i < robots.length; i++) {
+  let columns = state.cols;
+  if (mode === 'segments') columns = 10;
+  if (mode === 'division') columns = teamCount * 2;
+  const slots = planAttack(robots.map(r => r.group.position), alienTargets.map(a => a.group.position), columns);
+  for (let i = 0; i < t; i++) {
     const robot = robots[i];
     robot.group.userData.popIn = false;
-    robot.group.scale.setScalar(robotScale());
+    if (mode !== 'division') robot.group.scale.setScalar(robotScale());
     if (i >= aliensToHit) {
       // Unpaired units have used shield power but cannot attack.
       robot.state = 'offline';
@@ -773,7 +834,7 @@ function cancelDrag(e?: PointerEvent) {
 }
 
 canvas.addEventListener('pointerdown', e => {
-  if (mode === 'segments' || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || drag || e.button !== 0 || !e.isPrimary) return;
+  if (!panel.hidden || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || drag || e.button !== 0 || !e.isPrimary) return;
   const point = padPoint(e);
   if (!point) return;
   const cell = pointerCell(point);
@@ -798,7 +859,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (mode === 'segments' || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
+  if (!panel.hidden || pauseDialog.open || state.phase !== 'playing' || autoSendTimer || !e.isPrimary || (drag && drag.id !== e.pointerId)) return;
   const cell = pointerCell(padPoint(e), !!drag);
   if (drag) {
     if (mode === 'guided') return;
@@ -903,6 +964,7 @@ function returnToMenu() {
   clearAliens();
   state.phase = 'start';
   panel.hidden = true;
+  teams.visible(false);
   document.getElementById('board-labels')!.hidden = false;
   mode = 'free';
   Object.assign(state, EMPTY);
@@ -1004,6 +1066,8 @@ function animate() {
       robot.cannon.rotation.x += (-0.54 - robot.cannon.rotation.x) * Math.min(dt * 6, 1);
     }
   }
+
+  if (mode === 'division') teams.advance(now);
 
   // aliens
   for (const alien of aliens) {

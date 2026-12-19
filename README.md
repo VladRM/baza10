@@ -1,6 +1,6 @@
 # Baza 10: Echipa de Clone
 
-Joc 3D in browser pentru exersarea inmultirii, adunarii si scaderii. Fiecare robot opreste un extraterestru. Cand numerele sunt egale, robotii pornesc automat la atac.
+Joc 3D in browser pentru exersarea adunarii, scaderii, inmultirii si impartirii. Fiecare robot opreste un extraterestru. Cand numerele sunt egale, robotii pornesc automat la atac.
 
 ## Misiuni si dificultate
 
@@ -11,14 +11,17 @@ Alege misiunea si timpul pe val inainte de START. Poti reveni la meniu cu butonu
 | Adunari si scaderi | Alege pe tabla de jos grupul de adaugat sau de scos. Apasa pe ultimul punct din grup ca sa confirmi alegerea. |
 | Inmultire ghidata | Prima coloana fixeaza numarul de randuri. Apasa pe grila pentru a alege numarul de coloane. Pentru 18 extraterestri si 3 randuri, alege coloana 6. |
 | Inmultire libera | Deseneaza un dreptunghi de cel putin 2 × 2. Trage de oricare colt pentru a-l redimensiona. |
+| Impartire in echipe | Alege cati roboti intra in fiecare hangar. La 18 roboti si 3 echipe, alege 6. Robotii se distribuie pe rand, apoi pornesc la atac. |
 
-Sus sunt patru randuri de cate 10 roboti. Jos alegi pana la 20 de unitati pe doua randuri de cate 10. Fiecare rand este impartit in doua grupe de 5. Pentru a adauga 16, selecteaza al saselea patrat de pe randul al doilea. La fiecare incercare pornesti de la numarul initial.
+La impartire, fiecare exercitiu are o solutie exacta. Sunt 2–5 echipe, cu cate 2–8 roboti fiecare. Totalurile cresc in grupe de cate patru valuri, pana la 9, 16, 25 si apoi 40 de roboti. La o alegere gresita vezi cate locuri ai propus in fiecare hangar si cati roboti raman sau lipsesc. Daca timpul expira, jocul arata solutia si extraterestrii lovesc baza.
+
+La adunari si scaderi, sus sunt patru randuri de cate 10 roboti. Jos alegi pana la 20 de unitati pe doua randuri de cate 10. Fiecare rand este impartit in doua grupe de 5. Pentru a adauga 16, selecteaza al saselea patrat de pe randul al doilea. La fiecare incercare pornesti de la numarul initial.
 
 Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fiecare loc eliberat. La adunare, jocul arata si pasii de completare a zecilor. De exemplu, pentru 24 + 16 = 40 afiseaza si 24 + 6 + 10 = 40. La scadere, cantitatea selectata apare ca un singur numar.
 
 Exercitiile de adunare si scadere sunt alese aleatoriu de la primul val si alterneaza ca operatie. Primele patru raman sub 10, urmatoarele trec peste 10, apoi peste 20. Din valul 13 apar diferente de 14–20 de unitati si rezultate pana la 40.
 
-La adunari si scaderi si la inmultirea ghidata, fiecare alegere gresita costa imediat 5 puncte de scut. Bonusul de reparatie de 5 puncte se acorda doar la un raspuns corect din prima. Daca timpul expira, se aplica regulile obisnuite pentru robotii trimisi.
+La adunari si scaderi, inmultire ghidata si impartire, fiecare alegere gresita costa imediat 5 puncte de scut. Bonusul de reparatie de 5 puncte se acorda doar la un raspuns corect din prima. Daca timpul expira, se aplica regulile obisnuite pentru robotii trimisi.
 
 La inmultirea ghidata, robotii suplimentari ocupa coloanele din dreapta. Pentru tinta 9, la 3 × 4 intreaga coloana a patra ramane la baza.
 
@@ -146,6 +149,7 @@ gamath/
 │  ├─ game/
 │  │  ├─ approach.ts     # avansul extraterestrilor pe pista
 │  │  ├─ attack.ts       # pozitiile de atac si sincronizarea salvei
+│  │  ├─ division.ts     # impartiri exacte si ordinea de distribuire
 │  │  ├─ levels.ts       # durate, factori valizi si probleme cu segmente
 │  │  ├─ music.ts        # tema ambientala in 16 masuri
 │  │  ├─ sound.ts        # efecte sintetizate cu Web Audio si controlul sunetului
@@ -155,6 +159,7 @@ gamath/
 │  │  └─ missions.ts     # plan de valuri, buckets, factori, sugestii
 │  └─ render/
 │     ├─ finishes.ts     # texturi procedurale pentru pista, grila si reactoare
+│     ├─ teams.ts        # hangare si animatia echipelor
 │     ├─ segments.ts     # alegerea unui grup de unitati
 │     ├─ station.ts      # platforma orbitala si pista
 │     ├─ handles.ts      # manerele pentru redimensionare

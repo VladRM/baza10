@@ -1,6 +1,6 @@
 import { MAX_COLS, MAX_ROWS } from './board.ts';
 
-export type Mode = 'guided' | 'free' | 'segments';
+export type Mode = 'guided' | 'free' | 'segments' | 'division';
 export const durations = { easy: 30, medium: 15, hard: 10 };
 export const limit = 40;
 export const maxChange = 20;

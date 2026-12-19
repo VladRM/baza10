@@ -81,8 +81,10 @@
         <div id="dimensions" aria-hidden="true" hidden>
           <span id="height-count"></span><span id="width-count"></span>
         </div>
+        <div id="hangars" hidden aria-hidden="true"></div>
         <div id="segments" hidden>
           <div id="sum"></div>
+          <div id="team-sizes" role="group" aria-label="Roboti in fiecare echipa" hidden></div>
           <div id="group-picker">
             <div id="tray" role="group" aria-label="Alege cate unitati"></div>
           </div>
@@ -119,6 +121,7 @@
               <label><input type="radio" name="mode" value="segments" checked><span><b>+ / −</b>Adunari si scaderi</span></label>
               <label><input type="radio" name="mode" value="guided"><span><b>3 × ?</b>Inmultire ghidata</span></label>
               <label><input type="radio" name="mode" value="free"><span><b>? × ?</b>Inmultire libera</span></label>
+              <label><input type="radio" name="mode" value="division"><span><b>12 : 3</b>Impartire in echipe</span></label>
             </fieldset>
             <p id="lesson" aria-live="polite"></p>
             <fieldset class="choices" id="difficulty">

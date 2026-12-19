@@ -16,6 +16,7 @@ export interface SceneContext {
   renderer: THREE.WebGLRenderer;
   world: THREE.Group;
   readonly spawnZ: number;
+  grid: THREE.Group;
   robotGroup: THREE.Group;
   effectsGroup: THREE.Group;
   updatePad: (rect: Selection | null, hover: PadCell | null, target: number, quantity?: number, guided?: boolean, initial?: number) => void;
@@ -163,13 +164,15 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   const kept = tileMaterial(0xb4731b);
   const added = tileMaterial(0x008eaa);
   const removed = tileMaterial(0x873944);
+  const grid = new THREE.Group();
+  padGroup.add(grid);
   const frames = Array.from({ length: limit }, (_, index) => {
     const { col, row } = framePosition(index);
     const cell = new THREE.Mesh(tile, idle);
     cell.rotation.x = -Math.PI / 2;
     cell.scale.set(0.89, 0.77, 1);
     cell.position.set(col - MAX_COLS / 2, PAD_Y - 0.085, row - MAX_ROWS / 2);
-    padGroup.add(cell);
+    grid.add(cell);
     return cell;
   });
   const cells: THREE.Mesh<RoundedBoxGeometry, THREE.MeshStandardMaterial>[] = [];
@@ -178,7 +181,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
       const cell = new THREE.Mesh(tile, idle);
       cell.rotation.x = -Math.PI / 2;
       cell.position.set(GRID_ORIGIN_X + c * CELL_SIZE, PAD_Y - 0.085, GRID_FAR_Z + r * CELL_SIZE);
-      padGroup.add(cell);
+      grid.add(cell);
       cells.push(cell);
     }
   }
@@ -324,6 +327,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     renderer,
     world,
     get spawnZ() { return spawnZ; },
+    grid,
     robotGroup,
     effectsGroup,
     updatePad,
