@@ -90,7 +90,7 @@ test('drawing or resizing across the target never reveals a match or a surplus',
     for (let rows = 2; rows <= 8; rows++) {
       for (let cols = 2; cols <= 9; cols++) {
         assert.deepEqual(answerFeedback('free', rows * cols, target, 'drawing'), {
-          visibleCount: '?', comparisonTarget: null, progress: 0, exact: false, extra: 0,
+          visibleCount: '?', comparisonTarget: null, exact: false, extra: 0,
         });
       }
     }
@@ -101,7 +101,7 @@ test('a wrong multiplication shows the chosen product without revealing the corr
   for (const mode of ['guided', 'free']) {
     for (const count of [6, 12, 27]) {
       assert.deepEqual(answerFeedback(mode, count, 9, 'choosing'), {
-        visibleCount: String(count), comparisonTarget: null, progress: 0, exact: false, extra: 0,
+        visibleCount: String(count), comparisonTarget: null, exact: false, extra: 0,
       });
     }
     assert.equal(answerFeedback(mode, 9, 9, 'locked').exact, true);
@@ -111,8 +111,26 @@ test('a wrong multiplication shows the chosen product without revealing the corr
   }
 });
 
-test('other missions keep their feedback during selection', () => {
-  assert.equal(answerFeedback('segments', 6, 12, 'choosing').progress, 50);
-  assert.equal(answerFeedback('segments', 14, 12, 'choosing').extra, 2);
-  assert.equal(answerFeedback('division', 12, 12, 'choosing').exact, true);
+test('addition and subtraction show only the attempted quantity until the wave locks', () => {
+  for (const [initial, target] of [[8, 13], [31, 17]]) {
+    const sign = Math.sign(target - initial);
+    for (let amount = 0; amount <= maxChange; amount++) {
+      const current = initial + amount * sign;
+      assert.deepEqual(answerFeedback('segments', current, target, 'choosing'), {
+        visibleCount: String(current), comparisonTarget: null, exact: false, extra: 0,
+      });
+    }
+    assert.equal(answerFeedback('segments', target, target, 'locked').exact, true);
+    assert.equal(answerFeedback('segments', target + 2, target, 'locked').extra, 2);
+  }
+});
+
+test('team proposals cannot trigger a comparison before distribution', () => {
+  for (const count of [0, 3, 6, 24]) {
+    const view = answerFeedback('division', count, 6, 'choosing');
+    assert.equal(view.comparisonTarget, null);
+    assert.equal(view.exact, false);
+    assert.equal(view.extra, 0);
+  }
+  assert.equal(answerFeedback('division', 6, 6, 'locked').exact, true);
 });

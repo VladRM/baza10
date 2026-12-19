@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { divisionProblem, maxTeams, maxTeamSize, teamSlot } from '../src/game/division.ts';
+import { divisionProblem, maxTeams, maxTeamSize, teamSlot, ungroupedRows } from '../src/game/division.ts';
 
 test('division stays exact, selectable and progressively harder at each stage', t => {
   const random = t.mock.method(Math, 'random');
@@ -29,5 +29,18 @@ test('each distribution round fills exactly one new place per team', () => {
       assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
     }
     assert.ok(counts.every(count => count === maxTeamSize));
+  }
+});
+
+test('the reserve shows the whole quantity without rows of equal teams', () => {
+  for (let teams = 2; teams <= maxTeams; teams++) {
+    for (let size = 2; size <= maxTeamSize; size++) {
+      const total = teams * size;
+      const rows = ungroupedRows(total);
+      assert.equal(rows.reduce((sum, n) => sum + n, 0), total);
+      assert.ok(rows.length <= 4 && rows.every(n => n > 0 && n <= 11));
+      assert.ok(rows[0] === Math.max(...rows));
+      assert.ok(new Set(rows).size > 1);
+    }
   }
 });

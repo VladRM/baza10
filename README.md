@@ -13,11 +13,11 @@ Alege misiunea si timpul pe val inainte de START. Poti reveni la meniu cu butonu
 | Inmultire libera | Deseneaza un dreptunghi de cel putin 2 × 2. Trage de oricare colt pentru a-l redimensiona. |
 | Impartire in echipe | Alege cati roboti intra in fiecare hangar. La 18 roboti si 3 echipe, alege 6. Robotii se distribuie pe rand, apoi pornesc la atac. |
 
-La impartire, fiecare exercitiu are o solutie exacta. Sunt 2–5 echipe, cu cate 2–8 roboti fiecare. Totalurile cresc in grupe de cate patru valuri, pana la 9, 16, 25 si apoi 40 de roboti. La o alegere gresita vezi cate locuri ai propus in fiecare hangar si cati roboti raman sau lipsesc. Daca timpul expira, jocul arata solutia si extraterestrii lovesc baza.
+La impartire, fiecare exercitiu are o solutie exacta. Sunt 2–5 echipe, cu cate 2–8 roboti fiecare. Totalurile cresc in grupe de cate patru valuri, pana la 9, 16, 25 si apoi 40 de roboti. Inainte de impartire, robotii si extraterestrii stau pe randuri inegale. Dupa o greseala vezi inmultirea corespunzatoare alegerii tale. Hangarele pastreaza semnul intrebarii pana la raspunsul corect sau pana la expirarea timpului. Daca timpul expira, jocul arata solutia si extraterestrii lovesc baza.
 
 La adunari si scaderi, sus sunt patru randuri de cate 10 roboti. Jos alegi pana la 20 de unitati pe doua randuri de cate 10. Fiecare rand este impartit in doua grupe de 5. Pentru a adauga 16, selecteaza al saselea patrat de pe randul al doilea. La fiecare incercare pornesti de la numarul initial.
 
-Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fiecare loc eliberat. La adunare, jocul arata si pasii de completare a zecilor. De exemplu, pentru 24 + 16 = 40 afiseaza si 24 + 6 + 10 = 40. La scadere, cantitatea selectata apare ca un singur numar.
+Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fiecare loc eliberat. La adunare, jocul arata si pasii de completare a zecilor. De exemplu, pentru 24 + 16 = 40 afiseaza si 24 + 6 + 10 = 40. La scadere, cantitatea selectata apare ca un singur numar. Cat timp poti incerca din nou, culorile arata numai ce ai adaugat sau scos. Dupa o greseala vezi calculul incercat si tinta, fara indicatii despre cat trebuie sa corectezi.
 
 Exercitiile de adunare si scadere sunt alese aleatoriu de la primul val si alterneaza ca operatie. Primele patru raman sub 10, urmatoarele trec peste 10, apoi peste 20. Din valul 13 apar diferente de 14–20 de unitati si rezultate pana la 40.
 
@@ -122,7 +122,7 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 - **Top bar:** brand compact + pill-uri `VAL` și `SCOR`.
 - **Deasupra pistei** se vad tinta, timpul ramas si numarul de roboti. Cronometrul se coloreaza in ultimele 4 secunde.
 - **Sub baza** se vad bara scutului si procentul ramas. Extraterestrii care scapa se reped in bariera. La impact se aud lovitura si alarma, iar bara evidentiaza segmentul pierdut in rosu. Cand scutul se repara, segmentul recuperat se coloreaza in verde. Un halou scurt marcheaza ambele schimbari.
-- **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele devin verzi dupa confirmarea raspunsului corect. La inmultire, bara de progres este ascunsa, iar marcajele rosii pentru surplus apar doar la expirarea timpului.
+- **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele devin verzi dupa confirmarea raspunsului corect. In toate misiunile, comparatia vizuala cu tinta apare doar dupa blocarea raspunsului. Scutul arata doar pierderea sau reparatia efectiva.
 - **Anunț de val:** cardul de obiectiv face un „pop”, fără banner suprapus peste joc.
 
 ### Ecranul de final

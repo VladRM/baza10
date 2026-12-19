@@ -22,6 +22,21 @@ export function divisionProblem(wave: number, previousTarget?: number) {
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
+// Keep the reserve and the incoming wave independent of the requested
+// teams. Uneven ranks avoid displaying a ready-made division array.
+export function ungroupedRows(total: number) {
+  const lines = Math.max(2, Math.ceil(total / 10));
+  const rows = Array.from({ length: lines }, (_, i) =>
+    Math.floor(total / lines) + (i < total % lines ? 1 : 0));
+  if (rows[0] === rows[lines - 1]) {
+    // Put a robot on the centerline rather than splitting neatly in half.
+    const shift = lines === 2 && rows[0] % 2 === 1 ? 2 : 1;
+    rows[0] += shift;
+    rows[lines - 1] -= shift;
+  }
+  return rows;
+}
+
 // Deal one robot to each team before starting the next round.
 export function teamSlot(index: number, teams: number) {
   return { team: index % teams, round: Math.floor(index / teams) };

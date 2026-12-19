@@ -12,7 +12,7 @@ export function speedBonus(secondsLeft: number) {
   return Math.round(Math.max(0, secondsLeft) * POINTS_PER_SECOND);
 }
 
-// Use the same amount in the live shield preview and at the deadline.
+// Surplus is charged only when the formation launches at the deadline.
 export function surplusDamage(extra: number, shield: number) {
   return Math.min(shield, MAX_SURPLUS_DAMAGE, Math.max(0, extra) * SURPLUS_COST);
 }

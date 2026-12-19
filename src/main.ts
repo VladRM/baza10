@@ -1,4 +1,4 @@
-import { divisionProblem } from './game/division';
+import { divisionProblem, ungroupedRows } from './game/division';
 import { createTeams } from './render/teams';
 import { answerFeedback, durations, fixedRows, guidedRect, segmentProblem, additionThroughTens, framePosition, formationIndex, limit, type Mode } from './game/levels';
 import { createSegments } from './render/segments';
@@ -6,7 +6,7 @@ import './style.css';
 import { sound } from './game/sound';
 import { approachProgress, approachZ } from './game/approach';
 import { FIRE_MS, IMPACT_MS, RESOLVE_MS, planAttack } from './game/attack';
-import { scoreWave, speedBonus, surplusDamage, comboMultiplier, WAVE_TIME, WRONG_ANSWER_COST } from './game/scoring';
+import { scoreWave, speedBonus, comboMultiplier, WAVE_TIME, WRONG_ANSWER_COST } from './game/scoring';
 import { Timeline } from './game/timeline';
 import { createHandles } from './render/handles';
 import {
@@ -82,7 +82,6 @@ const bonusEl = document.getElementById('time-bonus')!;
 const bonusBadge = document.querySelector<HTMLElement>('.time-badge')!;
 const timerEl = document.getElementById('timer')!;
 const objectiveHintEl = document.getElementById('objective-hint')!;
-const progressFillEl = document.getElementById('progress-fill') as HTMLElement;
 const currentCountEl = document.getElementById('current-count')!;
 const targetCountEl = document.getElementById('target-count')!;
 const equationEl = document.getElementById('equation')!;
@@ -139,11 +138,10 @@ function total() {
 const teams = createTeams(ctx, handles.project, size => {
   if (mode !== 'division' || state.phase !== 'playing' || autoSendTimer || pauseDialog.open) return;
   const proposed = size * teamCount;
-  const difference = state.wave.target - proposed;
-  teams.propose(size, difference === 0);
-  if (difference) {
-    const reason = difference > 0 ? `Raman ${difference}` : `Lipsesc ${-difference}`;
-    penalizeAnswer(`${teamCount} × ${size} = ${proposed} · ${reason}.`);
+  const correct = proposed === state.wave.target;
+  teams.propose(size, correct);
+  if (!correct) {
+    penalizeAnswer(`${teamCount} × ${size} = ${proposed}.`);
     return;
   }
   teamSize = size;
@@ -159,7 +157,7 @@ const renderSegments = createSegments(amount => {
   }
   quantity = result;
   rebuildRobots();
-  sound.select(quantity, quantity > state.wave.target);
+  sound.select();
   confirmAnswer();
 });
 const marks = Array.from({ length: limit }, () => {
@@ -234,7 +232,7 @@ function clearShieldEffect() {
   shieldPulse = null;
   baseHealth.classList.remove('hurt', 'healing');
   shieldChangeLabel.hidden = true;
-  syncShieldRisk();
+  shieldRiskEl.style.width = '0%';
 }
 
 function changeShield(value: number) {
@@ -246,7 +244,6 @@ function changeShield(value: number) {
   setShield(value);
   baseHealth.classList.toggle('hurt', damaged);
   baseHealth.classList.toggle('healing', !damaged);
-  baseHealth.classList.remove('at-risk');
   shieldRiskEl.style.left = `${Math.min(previous, value)}%`;
   shieldRiskEl.style.width = `${Math.abs(delta)}%`;
   shieldChangeLabel.textContent = `${damaged ? '−' : '+'}${Math.abs(delta)}%`;
@@ -340,7 +337,6 @@ function rebuildRobots() {
     ctx.robotGroup.add(g);
     robots[slot] = robot;
   }
-  if (arithmetic) robots.forEach((robot, i) => markSurplus(robot, i >= state.wave.target));
   for (const robot of existing.values()) {
     ctx.robotGroup.remove(robot.group);
     disposeRobot(robot);
@@ -350,14 +346,15 @@ function rebuildRobots() {
 function spawnWaveAliens(count: number) {
   clearAliens();
   // Fit even the 72-alien wave into the visible lane. Keep the early waves large.
-  const cols = Math.ceil(Math.sqrt(count * 2));
-  const rowsCount = Math.ceil(count / cols);
+  const ranks = mode === 'division' ? ungroupedRows(count) : null;
+  const cols = ranks?.[0] ?? Math.ceil(Math.sqrt(count * 2));
+  const rowsCount = ranks?.length ?? Math.ceil(count / cols);
   const spacingX = Math.min(1.25, 10.4 / cols);
   const spacingZ = Math.min(1.15, 3.6 / rowsCount);
   const scale = Math.min(spacingX, spacingZ) * 0.94;
   let placed = 0;
   for (let r = 0; r < rowsCount && placed < count; r++) {
-    const rowCount = Math.min(cols, count - r * cols);
+    const rowCount = ranks?.[r] ?? Math.min(cols, count - r * cols);
     const rowOffset = (cols - rowCount) / 2;
     for (let c = 0; c < rowCount; c++) {
       const alien = createAlien();
@@ -431,15 +428,6 @@ function syncTimer(extra = feedbackForSelection().extra) {
   objectiveCardEl.classList.toggle('danger', seconds <= 4 && state.phase === 'playing' && !autoSendTimer);
 }
 
-function syncShieldRisk(extra = feedbackForSelection().extra) {
-  if (shieldEffectTimer !== null) return;
-  const risk = state.phase === 'playing' ? surplusDamage(extra, state.shield) : 0;
-  shieldRiskEl.style.left = (state.shield - risk) + '%';
-  shieldRiskEl.style.width = risk + '%';
-  baseHealth.classList.toggle('at-risk', risk > 0);
-  shieldTextEl.textContent = risk ? `${state.shield}% → ${state.shield - risk}%` : `${state.shield}%`;
-}
-
 function syncUI() {
   const t = total();
   const target = state.wave.target;
@@ -448,14 +436,10 @@ function syncUI() {
   const resolving = state.phase === 'resolving';
   waveNameEl.textContent = String(state.waveNumber);
   scoreValueEl.textContent = String(state.score);
-  const { visibleCount, progress, exact, extra, comparisonTarget } = feedbackForSelection();
+  const { visibleCount, exact, extra, comparisonTarget } = feedbackForSelection();
   currentCountEl.textContent = visibleCount;
   targetCountEl.textContent = targetNumEl.textContent = String(target);
-  progressFillEl.style.width = progress + '%';
-  progressFillEl.classList.toggle('exact', exact);
-  progressFillEl.classList.toggle('over', extra > 0);
   bonusBadge.classList.toggle('forfeit', extra > 0);
-  syncShieldRisk(extra);
   readout.classList.toggle('hidden', !t && !incomplete && !resolving);
   readout.classList.toggle('under-attack', resolving && t < target);
   let hint = '';
@@ -499,17 +483,15 @@ function syncUI() {
     eqTotalEl.textContent = String(target);
     objectiveHintEl.textContent = 'Alege coloana →';
   } else if (mode === 'segments') {
-    renderSegments(initial, t, target, state.phase !== 'playing' || autoSendTimer !== null);
+    renderSegments(initial, t, exact, state.phase !== 'playing' || autoSendTimer !== null);
     eqRowsEl.textContent = String(initial);
     const ask = t === initial && !resolving;
     operator.textContent = (ask ? target : t) < initial ? '−' : '+';
     eqColsEl.textContent = ask ? '?' : String(Math.abs(t - initial));
     eqTotalEl.textContent = String(ask ? target : t);
-    equationEl.classList.toggle('over', !ask && t > target);
     const action = target > initial ? 'adaugi' : 'scoti';
     objectiveHintEl.textContent = ask ? 'Cate puncte ' + action + '?'
-      : t === target ? 'Perfect!'
-      : (t < target ? 'Prea putini' : 'Prea multi') + ' · Tinta ' + target;
+      : exact ? 'Perfect!' : 'Tinta ' + target;
   }
   updatePad(comparisonTarget);
   placeMath(boardRect());
@@ -623,7 +605,6 @@ function startRun() {
   mode = selectedMode();
   duration = durations[document.querySelector<HTMLInputElement>('input[name=time]:checked')!.value as keyof typeof durations];
   panel.hidden = mode !== 'segments' && mode !== 'division';
-  document.getElementById('progress-bar')!.hidden = mode === 'free' || mode === 'guided';
   panel.classList.toggle('division', mode === 'division');
   teams.visible(mode === 'division');
   document.getElementById('group-picker')!.hidden = mode === 'division';

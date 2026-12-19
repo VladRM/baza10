@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MAX_COLS, MAX_ROWS, PAD_CENTER_X, PAD_CENTER_Z, PAD_Y } from '../game/board';
-import { maxTeams, maxTeamSize, teamSlot } from '../game/division';
+import { maxTeams, maxTeamSize, teamSlot, ungroupedRows } from '../game/division';
 import { createRobot, type Robot } from './robots';
 import type { SceneContext } from './scene';
 
@@ -35,6 +35,7 @@ export function createTeams(ctx: SceneContext, project: Project, choose: (size: 
     label.textContent = String.fromCharCode(65 + i);
     const preview = document.createElement('div');
     preview.style.setProperty('--team', color);
+    preview.textContent = '?';
     labels.append(label, preview);
     return { rim, floor, label, preview };
   });
@@ -96,40 +97,31 @@ export function createTeams(ctx: SceneContext, project: Project, choose: (size: 
     started = null;
     expansion = 0;
     flights.length = 0;
-    const lines = Math.ceil(target / 10);
-    const spacing = Math.min(1, 2.45 / lines);
-    for (let i = 0; i < target; i++) {
-      const robot = createRobot();
-      const line = Math.floor(i / 10);
-      const inLine = Math.min(10, target - line * 10);
-      const col = MAX_COLS / 2 + (i % 10 - (inLine - 1) / 2) * 0.88;
-      const row = 1.43 + (line - (lines - 1) / 2) * spacing;
-      robot.group.position.copy(position(col, row));
-      robot.baseY = robot.group.position.y;
-      robot.group.scale.setScalar(Math.min(0.8, spacing * 0.83));
-      robots.push(robot);
-      ctx.robotGroup.add(robot.group);
-    }
-    for (const { preview } of docks) {
-      preview.style.removeProperty('--dots');
-      preview.textContent = '?';
-    }
+    const rows = ungroupedRows(target);
+    const spacing = Math.min(1, 2.45 / rows.length);
+    const pitch = Math.min(0.9, MAX_COLS / rows[0]);
+    rows.forEach((width, line) => {
+      const row = 1.43 + (line - (rows.length - 1) / 2) * spacing;
+      for (let i = 0; i < width; i++) {
+        const robot = createRobot();
+        const col = MAX_COLS / 2 + (i - (width - 1) / 2) * pitch;
+        robot.group.position.copy(position(col, row));
+        robot.baseY = robot.group.position.y;
+        robot.group.scale.setScalar(Math.min(0.8, spacing * 0.83, pitch * 0.9));
+        robots.push(robot);
+        ctx.robotGroup.add(robot.group);
+      }
+    });
     buttons.forEach(button => button.classList.remove('incorrect', 'correct'));
     layout();
   }
 
-  // A failed proposal shows the requested places without inventing extra robots.
+  // A miss marks only the submitted button. The hangars stay unfilled.
   function propose(amount: number, correct: boolean) {
     buttons.forEach((button, i) => {
       button.classList.toggle('incorrect', !correct && i + 1 === amount);
       button.classList.toggle('correct', correct && i + 1 === amount);
     });
-    if (correct) return;
-    for (const { preview } of docks) {
-      preview.style.setProperty('--dots', String(Math.min(4, amount)));
-      preview.replaceChildren();
-      for (let i = 0; i < amount; i++) preview.appendChild(document.createElement('i'));
-    }
   }
 
   function distribute(robots: Robot[], now: number, reduced: boolean) {

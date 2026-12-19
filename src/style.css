@@ -242,26 +242,13 @@ html, body, #app {
   align-items: center;
   gap: 10px;
 }
-#progress-bar, .shield-bar {
+.shield-bar {
   flex: 1;
   height: 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.05);
   overflow: hidden;
-}
-#progress-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #3ad2f5, #7de9ff);
-  transition: width 0.2s ease, background 0.2s ease;
-}
-#progress-fill.over {
-  background: linear-gradient(90deg, #ffb454, #ff8a7a);
-}
-#progress-fill.exact {
-  background: linear-gradient(90deg, #62ecff, #8bf5ab);
 }
 #progress-label {
   min-width: 50px;
@@ -839,16 +826,15 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   .equation { font-size: 21px; }
 }
 
-/* Only the striped part of the shield is at risk until time runs out. */
+/* Highlight only the part of the shield that was lost or restored. */
 .shield-bar { position: relative; }
 #shield-risk {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: repeating-linear-gradient(-55deg, #ff6352 0 5px, #ffac61 5px 8px);
+  width: 0;
 }
-.at-risk .shield-text, .title-tagline b { color: #ffb389; }
-.at-risk .shield-text { white-space: nowrap; }
+.title-tagline b { color: #ffb389; }
 
 .time-badge {
   display: inline-flex;
@@ -870,7 +856,6 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
 @media (max-width: 760px), (max-aspect-ratio: 13/10) {
   .time-badge { min-width: 49px; font-size: 13px; padding-left: 4px; }
   .time-badge svg { width: 9px; }
-  .at-risk .shield-label { min-width: 0; }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 6/5) {
   .time-badge { display: none; }
@@ -946,7 +931,6 @@ button:focus-visible { outline: 2px solid #9fe9ff; outline-offset: 2px; }
   width: auto;
   gap: 6px;
 }
-#objective-card #progress-bar { width: 30px; flex: none; }
 #objective-card .robot-label { min-width: 0; }
 #objective-card #progress-label { min-width: 0; }
 #base-health {
@@ -1005,13 +989,9 @@ details[open] .howto-step::after { content: '−'; }
 .shield-rule { color: #ffd3af; font-size: 14px; margin: 0 0 15px; line-height: 1.45; }
 @media (max-width: 880px), (max-aspect-ratio: 13/10) {
   #objective-card { top: 57px; gap: 9px; padding: 4px 9px; }
-  #objective-card #progress-bar { display: none; }
 }
 @media (min-width: 580px) and (max-width: 880px), (min-width: 580px) and (max-aspect-ratio: 13/10) {
   .top-right { max-width: none; }
-}
-@media (max-width: 365px), (min-width: 881px) and (max-width: 1050px) {
-  #objective-card #progress-bar { display: none; }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 6/5) {
   #objective-card { top: 3px; gap: 5px; padding: 3px 7px; }
@@ -1020,7 +1000,7 @@ details[open] .howto-step::after { content: '−'; }
   #topbar { left: auto; }
   #topbar .top-right { max-width: 31vw; }
   #objective-card .timer { font-size: 14px; margin: 0; }
-  #objective-card .robot-label, #objective-card #progress-bar { display: none; }
+  #objective-card .robot-label { display: none; }
   #objective-card #progress-wrap { padding-left: 6px; }
   #base-health { padding: 2px 6px; width: min(76vw, 68vh); }
   #base-health .shield-label { display:none; }
@@ -1104,10 +1084,8 @@ details[open] .howto-step::after { content: '−'; }
   min-width:1.6em; line-height:1.25;
 }
 #hangars div:not([hidden]) {
-  display:grid; grid-template-columns:repeat(var(--dots,1),auto); gap:3px;
   color:var(--team); font-size:clamp(16px,3.8vh,34px); font-weight:700;
 }
-#hangars i { width:clamp(5px,1vh,11px); aspect-ratio:1; border-radius:50%; background:var(--team); }
 #segments.division:not([hidden]) { grid-template-rows:51% 49%; --unit:#83eeff; }
 #team-sizes:not([hidden]) {
   display:grid; grid-template-columns:repeat(8,1fr);

@@ -11,8 +11,8 @@ export function createSegments(submit: (amount: number) => void) {
     return tray.appendChild(button);
   });
 
-  return (initial: number, current: number, target: number, locked: boolean) => {
-    panel.classList.toggle('solved', current === target);
+  return (initial: number, current: number, solved: boolean, locked: boolean) => {
+    panel.classList.toggle('solved', solved);
     const committed = Math.abs(current - initial);
     dots.forEach((dot, i) => {
       dot.classList.toggle('filled', i < committed);

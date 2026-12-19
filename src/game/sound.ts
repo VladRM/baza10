@@ -111,10 +111,10 @@ class Sound {
     this.play('sine', 620, 490, 0.24, 0.11, 0.12);
   }
 
-  select(count = 0, surplus = false) {
+  select() {
     if (!this.ctx || this.ctx.currentTime < this.nextClick) return;
     this.nextClick = this.ctx.currentTime + 0.055;
-    const note = surplus ? 220 : 370 + Math.sqrt(count) * 41;
+    const note = 370;
     this.play('triangle', note, note * 0.85, 0.105, 0.12);
   }
 
