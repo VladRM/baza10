@@ -26,6 +26,19 @@ export function additionThroughTens(start: number, end: number) {
   return [start, ...steps].join(' + ') + ' = ' + end;
 }
 
+// A multiplication can still be edited after a miss. Keep the target out of
+// the renderer until the answer is locked, even when the product is visible.
+export function answerFeedback(mode: Mode, count: number, target: number, stage: 'drawing' | 'choosing' | 'locked') {
+  const compare = stage === 'locked' || (mode !== 'free' && mode !== 'guided');
+  return {
+    visibleCount: mode === 'free' && stage === 'drawing' ? '?' : String(count),
+    comparisonTarget: compare ? target : null,
+    progress: compare ? Math.min(count / target, 1) * 100 : 0,
+    exact: compare && count === target,
+    extra: compare ? Math.max(0, count - target) : 0,
+  };
+}
+
 export function formationIndex(row: number, col: number, rows: number, cols: number, guided: boolean) {
   return guided ? col * rows + row : row * cols + col;
 }

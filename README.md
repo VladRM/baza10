@@ -21,9 +21,9 @@ Auriul arata robotii pastrati, albastrul arata ce adaugi, iar un X marcheaza fie
 
 Exercitiile de adunare si scadere sunt alese aleatoriu de la primul val si alterneaza ca operatie. Primele patru raman sub 10, urmatoarele trec peste 10, apoi peste 20. Din valul 13 apar diferente de 14–20 de unitati si rezultate pana la 40.
 
-La adunari si scaderi, inmultire ghidata si impartire, fiecare alegere gresita costa imediat 5 puncte de scut. Bonusul de reparatie de 5 puncte se acorda doar la un raspuns corect din prima. Daca timpul expira, se aplica regulile obisnuite pentru robotii trimisi.
+In toate misiunile, fiecare raspuns gresit confirmat costa imediat 5 puncte de scut. Bonusul de reparatie de 5 puncte se acorda doar la un raspuns corect din prima. Daca timpul expira, se aplica regulile obisnuite pentru robotii trimisi.
 
-La inmultirea ghidata, robotii suplimentari ocupa coloanele din dreapta. Pentru tinta 9, la 3 × 4 intreaga coloana a patra ramane la baza.
+La ambele inmultiri, dupa o greseala vezi produsul ales. Toate coloanele raman albastre cat timp poti corecta raspunsul. La inmultirea ghidata, daca timpul expira cu 3 × 4 roboti pentru 9 extraterestri, abia atunci se marcheaza coloana a patra si cei 3 roboti raman la baza.
 
 Ai **30 s pe Usor**, **15 s pe Mediu** sau **10 s pe Greu**. Viteza extraterestrilor se adapteaza timpului ales. La pornire sunt selectate misiunea de adunari si scaderi si dificultatea medie.
 
@@ -54,14 +54,13 @@ Necesita Node.js 22.6 sau mai nou pentru teste si npm. Nu sunt necesare variabil
 
 ## 3. Inmultirea libera
 
-1. Ecranul de titlu → **START**.
-2. Pe pad-ul 3D apasă și trage un dreptunghi de **minim 2×2**. Poți porni din orice colț: dreptunghiul crește în orice direcție.
-3. Langa dreptunghi vezi in timp real `rânduri × pe rând = total`.
-4. Deasupra pistei vezi cati extraterestri vin, timpul ramas si cati roboti ai pregatit.
-5. Cand totalul e exact, elibereaza butonul sau ridica degetul. Robotii pornesc automat dupa ~0,4 s.
-6. Fiecare robot poate opri un extraterestru. Robotii in plus apar pe rosu. Daca raman fara tinta la expirarea timpului, consuma scutul. Corecteaza dreptunghiul pana atunci pentru a evita penalizarea. Daca ai trimis prea putini roboti sau nu ai desenat nimic, extraterestrii ramasi lovesc scutul. Bara de sub baza arata cat scut ai si cat ai pierdut la impact.
-7. Fiecare val începe cu pad-ul gol, ca formația să fie desenată de fiecare dată.
-8. Jocul continuă până când scutul ajunge la 0.
+1. Alege **Inmultire libera** si apasa **START**.
+2. Deseneaza un dreptunghi de cel putin 2 × 2 din orice colt.
+3. Cat timp desenezi sau tragi de un colt, vezi robotii si factorii, de exemplu `2 × 3 = ?`. Calculeaza produsul si compara-l cu numarul de extraterestri.
+4. Elibereaza butonul sau ridica degetul ca sa verifici. Daca ai raspuns corect, robotii pornesc dupa aproximativ 0,4 s.
+5. O greseala costa 5 puncte de scut. Poti ajusta dreptunghiul sau desena altul. Daca atingi un colt si lasi dimensiunile neschimbate, pastrezi scutul.
+6. La expirarea timpului, jocul trimite formatia de pe grila. Robotii in plus consuma scutul, iar extraterestrii ramasi lovesc baza.
+7. Fiecare val incepe cu grila goala. Jocul continua pana cand scutul ajunge la 0.
 
 ### Controale
 
@@ -77,7 +76,7 @@ Butonul de pauza sau Escape opreste jocul, inclusiv atacul si trecerea la urmato
 
 | Situație | Efect |
 |---|---|
-| Formatie exacta | Scor `(100 + 4 × tinta) × combo + bonus de timp`, scut `+5`, combo `+1` |
+| Formatie exacta | Scor `(100 + 4 × tinta) × combo + bonus de timp`, scut `+5` doar din prima incercare, combo `+1` |
 | Prea puțini roboți | Extratereștrii rămași scurg: scut `−(lipsă × 8)`, combo resetat, scor `max(10, trimiși × 4)` |
 | Prea multi roboti | Scut `−5` pentru fiecare robot in plus, maxim 40 pe val. Zero puncte si combo resetat. |
 | Timp expirat cu pad gol | Extratereștrii lovesc baza: scut `−(14 + rotunjire(1,5 × tinta))`, combo resetat |
@@ -123,7 +122,7 @@ Card centrat peste scena 3D (HUD-ul de joc e ascuns):
 - **Top bar:** brand compact + pill-uri `VAL` și `SCOR`.
 - **Deasupra pistei** se vad tinta, timpul ramas si numarul de roboti. Cronometrul se coloreaza in ultimele 4 secunde.
 - **Sub baza** se vad bara scutului si procentul ramas. Extraterestrii care scapa se reped in bariera. La impact se aud lovitura si alarma, iar bara evidentiaza segmentul pierdut in rosu. Cand scutul se repara, segmentul recuperat se coloreaza in verde. Un halou scurt marcheaza ambele schimbari.
-- **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele sunt albastre in timpul selectiei si verzi la potrivire. Doar robotii fara tinta sunt marcati cu rosu. Dungile de pe bara de scut arata pierderea posibila.
+- **Langa selectie** apar ecuatia, indicatiile si rezultatul valului. Laturile dreptunghiului au aceleasi culori ca factorii inmultirii. Randurile sunt marcate cu galben, coloanele cu albastru. Celulele devin verzi dupa confirmarea raspunsului corect. La inmultire, bara de progres este ascunsa, iar marcajele rosii pentru surplus apar doar la expirarea timpului.
 - **Anunț de val:** cardul de obiectiv face un „pop”, fără banner suprapus peste joc.
 
 ### Ecranul de final

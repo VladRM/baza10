@@ -19,7 +19,7 @@ export interface SceneContext {
   grid: THREE.Group;
   robotGroup: THREE.Group;
   effectsGroup: THREE.Group;
-  updatePad: (rect: Selection | null, hover: PadCell | null, target: number, quantity?: number, guided?: boolean, initial?: number) => void;
+  updatePad: (rect: Selection | null, hover: PadCell | null, target: number | null, quantity?: number, guided?: boolean, initial?: number) => void;
   shakeCamera: (x: number, y: number) => void;
   render: () => void;
   resize: () => void;
@@ -217,7 +217,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
     });
   }
 
-  function updatePad(rect: Selection | null, hover: PadCell | null, target: number, quantity?: number, guided?: boolean, initial?: number) {
+  function updatePad(rect: Selection | null, hover: PadCell | null, target: number | null, quantity?: number, guided?: boolean, initial?: number) {
     frames.forEach((cell, index) => {
       cell.visible = quantity !== undefined;
       if (quantity !== undefined && initial !== undefined) {
@@ -242,7 +242,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
         return;
       }
       // Guided play adds whole columns. Free play fills rows.
-      const surplus = rect && isFormation(rect) && formationIndex(r - rect.startRow, c - rect.startCol, rect.rows, rect.cols, !!guided) >= target;
+      const surplus = target !== null && rect && isFormation(rect) && formationIndex(r - rect.startRow, c - rect.startCol, rect.rows, rect.cols, !!guided) >= target;
       cell.material = inRow(r) && inCol(c) ? (surplus ? over : active)
         : hover?.row === r && hover.col === c ? hovered : idle;
     });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixedRows, guidedRect, formationIndex, segmentProblem, additionThroughTens, maxChange, limit, durations } from '../src/game/levels.ts';
+import { answerFeedback, fixedRows, guidedRect, formationIndex, segmentProblem, additionThroughTens, maxChange, limit, durations } from '../src/game/levels.ts';
 import { ALL_TARGETS, createWavePlan, createAdvancedWaves, VALUE_BUCKETS } from '../src/game/missions.ts';
 import { scoreWave } from '../src/game/scoring.ts';
 
@@ -83,4 +83,36 @@ test('breakdowns cross each intervening ten without redundant zero terms', () =>
   assert.equal(additionThroughTens(31, 17), '');
   assert.equal(additionThroughTens(10, 20), '');
   assert.equal(additionThroughTens(8, 13), '8 + 2 + 3 = 13');
+});
+
+test('drawing or resizing across the target never reveals a match or a surplus', () => {
+  for (const target of ALL_TARGETS) {
+    for (let rows = 2; rows <= 8; rows++) {
+      for (let cols = 2; cols <= 9; cols++) {
+        assert.deepEqual(answerFeedback('free', rows * cols, target, 'drawing'), {
+          visibleCount: '?', comparisonTarget: null, progress: 0, exact: false, extra: 0,
+        });
+      }
+    }
+  }
+});
+
+test('a wrong multiplication shows the chosen product without revealing the correct boundary', () => {
+  for (const mode of ['guided', 'free']) {
+    for (const count of [6, 12, 27]) {
+      assert.deepEqual(answerFeedback(mode, count, 9, 'choosing'), {
+        visibleCount: String(count), comparisonTarget: null, progress: 0, exact: false, extra: 0,
+      });
+    }
+    assert.equal(answerFeedback(mode, 9, 9, 'locked').exact, true);
+    const expired = answerFeedback(mode, 12, 9, 'locked');
+    assert.equal(expired.comparisonTarget, 9);
+    assert.equal(expired.extra, 3);
+  }
+});
+
+test('other missions keep their feedback during selection', () => {
+  assert.equal(answerFeedback('segments', 6, 12, 'choosing').progress, 50);
+  assert.equal(answerFeedback('segments', 14, 12, 'choosing').extra, 2);
+  assert.equal(answerFeedback('division', 12, 12, 'choosing').exact, true);
 });

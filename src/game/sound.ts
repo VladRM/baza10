@@ -111,7 +111,7 @@ class Sound {
     this.play('sine', 620, 490, 0.24, 0.11, 0.12);
   }
 
-  select(count: number, surplus: boolean) {
+  select(count = 0, surplus = false) {
     if (!this.ctx || this.ctx.currentTime < this.nextClick) return;
     this.nextClick = this.ctx.currentTime + 0.055;
     const note = surplus ? 220 : 370 + Math.sqrt(count) * 41;
