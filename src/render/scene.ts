@@ -1,4 +1,6 @@
 import { framePosition, formationIndex, limit } from '../game/levels';
+import { createBatches } from './batches';
+import { createFragments } from './fragments';
 import { renderPortraits } from './portraits';
 import { buildStation } from './station';
 import { lightFalloff, tileFinish } from './finishes';
@@ -254,8 +256,13 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   const effectsGroup = new THREE.Group();
   world.add(effectsGroup);
 
+  const batches = createBatches(scene);
+  const syncFragments = createFragments(scene, camera, effectsGroup);
+
   // Render to the antialiased drawing buffer so narrow tile edges stay smooth.
   function render() {
+    batches.sync(world);
+    syncFragments();
     renderer.render(scene, camera);
   }
 
@@ -317,6 +324,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
 
   function dispose() {
     window.removeEventListener('resize', resize);
+    batches.dispose();
     envRT.dispose();
     renderer.dispose();
   }

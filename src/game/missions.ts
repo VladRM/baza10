@@ -22,17 +22,6 @@ export const VALUE_BUCKETS: number[][] = [
 
 export const ALL_TARGETS: number[] = VALUE_BUCKETS.flat();
 
-export function hasFactorPair(n: number): boolean {
-  // Both factors must be at least 2, so every target is a real multiplication.
-  for (let r = 2; r <= 8; r++) {
-    if (n % r === 0) {
-      const c = n / r;
-      if (c >= 2 && c <= 9) return true;
-    }
-  }
-  return false;
-}
-
 function makeWaveDef(waveNumber: number, target: number, bucket: number): WaveDef {
   return {
     id: `w${waveNumber}-${target}`,
@@ -82,34 +71,19 @@ export function createAdvancedWaves(completed: number, lastTarget: number): Wave
   return targets.map((target, i) => makeWaveDef(completed + i + 1, target, bucket));
 }
 
-/** Wave definition for an arbitrary wave number (cycles the plan after 30). */
-export function makeWave(waveNumber: number): WaveDef {
-  const cycleLength = ALL_TARGETS.length;
-  const position = (Math.max(1, waveNumber) - 1) % cycleLength;
-  let seen = 0;
-  for (let b = 0; b < VALUE_BUCKETS.length; b++) {
-    if (position < seen + VALUE_BUCKETS[b].length) {
-      return makeWaveDef(waveNumber, VALUE_BUCKETS[b][position - seen], b);
+// Regular targets by step. When a review wave has just used the next target,
+// a later one takes its place, so the same question never comes twice in a row.
+export function createTargetSequence() {
+  const plan = createWavePlan();
+  const spare = VALUE_BUCKETS[VALUE_BUCKETS.length - 1].length;
+  return (step: number, previous?: number) => {
+    while (plan.length < step + spare) {
+      plan.push(...createAdvancedWaves(plan.length, plan[plan.length - 1].target));
     }
-    seen += VALUE_BUCKETS[b].length;
-  }
-  return makeWaveDef(waveNumber, ALL_TARGETS[0], 0);
-}
-
-export function suggestFactors(target: number): { rows: number; cols: number } {
-  // Start near but not exact.
-  let best = { rows: 2, cols: 2, dist: 999 };
-  for (let r = 2; r <= 8; r++) {
-    for (let c = 2; c <= 9; c++) {
-      const v = r * c;
-      const dist = Math.abs(v - target);
-      if (dist > 0 && dist < best.dist) best = { rows: r, cols: c, dist };
+    if (plan[step - 1].target === previous) {
+      const other = plan.findIndex((wave, i) => i >= step && wave.target !== previous);
+      [plan[step - 1], plan[other]] = [plan[other], plan[step - 1]];
     }
-  }
-  // if very close, nudge off by 1 col/row
-  let { rows, cols } = best;
-  if (rows * cols === target) {
-    if (cols > 1) cols--; else if (rows > 1) rows--;
-  }
-  return { rows, cols };
+    return plan[step - 1].target;
+  };
 }

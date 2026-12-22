@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
     "three": "^0.172.0"
   },
   "devDependencies": {

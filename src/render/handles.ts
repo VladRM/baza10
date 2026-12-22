@@ -104,3 +104,5 @@ export function createHandles(camera: PerspectiveCamera) {
 
   return { show, hit, placeReadout, project };
 }
+
+export type Handles = ReturnType<typeof createHandles>;

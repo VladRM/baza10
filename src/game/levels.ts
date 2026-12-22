@@ -1,7 +1,8 @@
 import { MAX_COLS, MAX_ROWS } from './board.ts';
 
-export type Mode = 'guided' | 'free' | 'segments' | 'division';
-export const durations = { easy: 30, medium: 15, hard: 10 };
+// Seconds per wave. Null means the wave has no deadline.
+export const durations = { easy: 30, medium: 15, hard: 10, none: null };
+export type TimeSetting = keyof typeof durations;
 export const limit = 40;
 export const maxChange = 20;
 
@@ -28,10 +29,10 @@ export function additionThroughTens(start: number, end: number) {
 
 // Every mission can be retried. Until the attempt is locked, show the
 // chosen quantity without comparing it to the goal on the board or HUD.
-export function answerFeedback(mode: Mode, count: number, target: number, stage: 'drawing' | 'choosing' | 'locked') {
+export function answerFeedback(count: number, target: number, stage: 'drawing' | 'choosing' | 'locked') {
   const compare = stage === 'locked';
   return {
-    visibleCount: mode === 'free' && stage === 'drawing' ? '?' : String(count),
+    visibleCount: stage === 'drawing' ? '?' : String(count),
     comparisonTarget: compare ? target : null,
     exact: compare && count === target,
     extra: compare ? Math.max(0, count - target) : 0,

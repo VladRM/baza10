@@ -1,13 +1,14 @@
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
+import { merge, place, Unit, type Batch } from './batches';
 import { attackPhase, IMPACT_MS } from '../game/attack';
 
 export interface Robot {
   group: THREE.Group;
   cannon: THREE.Group;
-  muzzle: THREE.Mesh;
-  eyes: THREE.Mesh[];
-  glow: THREE.Mesh;
+  muzzle: Unit;
+  eyes: Unit[];
+  glow: Unit;
   baseY: number;
   bobOffset: number;
   state: 'idle' | 'attacking' | 'offline' | 'done';
@@ -48,7 +49,10 @@ const brass = armor(0xff9918, 0.24);
 const glass = armor(0x020923, 0.2);
 const jetMat = new THREE.MeshBasicMaterial({ color: 0xb9ffff, toneMapped: false });
 const plasma = new THREE.MeshBasicMaterial({ color: 0x17f1ff, toneMapped: false });
-const warning = new THREE.MeshBasicMaterial({ color: 0xff5238, toneMapped: false });
+// Eyes and muzzles take their color from the robot they belong to.
+const signal = new THREE.MeshBasicMaterial({ toneMapped: false });
+const ready = plasma.color;
+const warning = new THREE.Color(0xff5238);
 const shadow = new THREE.MeshBasicMaterial({ map: shadowMap, color: 0x061631, transparent: true, opacity: 0.68, depthWrite: false });
 const box = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 2, r);
 const chassis = box(0.42, 0.345, 0.31, 0.085);
@@ -68,97 +72,127 @@ const exhaust = new THREE.ConeGeometry(0.081, 1, 8);
 const nozzle = new THREE.CircleGeometry(0.087, 16);
 const shadowGeo = new THREE.CircleGeometry(0.47, 20);
 
-function part(parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) {
-  const mesh = new THREE.Mesh(geometry, mat);
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
+const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
+const forward: [number, number, number] = [Math.PI / 2, 0, 0];
+const mirrored = (make: (side: number) => THREE.BufferGeometry) => [make(-1), make(1)];
+
+// The head never moves on its own, so its parts join the body.
+const head = new THREE.Matrix4().makeRotationX(-0.74).setPosition(0, 0.615, 0);
+const onHead = (...parts: THREE.BufferGeometry[]) => merge(...parts).applyMatrix4(head);
+const shield = new THREE.Matrix4().compose(new THREE.Vector3(-0.326, 0.333, 0.145),
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.71, -0.34, 0)), new THREE.Vector3(0.82, 1, 1));
+const onShield = (geometry: THREE.BufferGeometry, z: number, scale: [number, number, number] = [1, 1, 1]) =>
+  place(geometry, { position: [0, 0, z], rotation: forward, scale }).applyMatrix4(shield);
+
+const blobBatch: Batch = [{ geometry: place(shadowGeo, { rotation: flat }), material: shadow, renderOrder: 1 }];
+const eyeBatch: Batch = [{ geometry: merge(slit), material: signal, tinted: true }];
+const muzzleBatch: Batch = [{ geometry: nozzle, material: signal, tinted: true }];
+const bodyBatch: Batch = [
+  // Only the chassis and the helmet cast shadows.
+  { geometry: merge(place(chassis, { position: [0, 0.325, 0] })), material: cobalt, castShadow: true },
+  { geometry: onHead(helmet), material: ivory, castShadow: true },
+  { geometry: onHead(place(visor, { position: [0, -0.018, 0.153] })), material: glass },
+  {
+    material: cobalt,
+    geometry: merge(
+      onHead(place(crest, { position: [0, 0.173, -0.03] }),
+        ...mirrored(side => place(joint, { position: [side * 0.237, -0.015, 0] }))),
+      onShield(plate, 0.038, [0.81, 0.55, 0.81]),
+    ),
+  },
+  {
+    material: ivory,
+    geometry: merge(
+      ...mirrored(side => place(guard, { position: [side * 0.276, 0.424, -0.013], rotation: [0, 0, -side * 0.18] })),
+      onShield(badge, 0.068),
+    ),
+  },
+  {
+    material: brass,
+    geometry: merge(
+      onHead(...mirrored(side => place(fin, { position: [side * 0.247, 0.143, 0.01], rotation: [0, 0, -side * 0.46] }))),
+      onShield(plate, 0),
+    ),
+  },
+  {
+    material: midnight,
+    geometry: merge(
+      ...mirrored(side => place(joint, { position: [side * 0.12, 0.172, 0] })),
+      ...mirrored(side => place(boot, { position: [side * 0.135, 0.087, 0.052] })),
+      // Twin thrusters are visible as the squad turns away from the player.
+      ...mirrored(side => place(collar, { position: [side * 0.145, 0.34, -0.17], rotation: flat, scale: [0.78, 0.78, 0.78] })),
+    ),
+  },
+  {
+    material: plasma,
+    geometry: merge(
+      place(badge, { position: [0, 0.333, 0.16], rotation: forward }),
+      ...mirrored(side => place(nozzle, { position: [side * 0.145, 0.34, -0.202], rotation: [0, Math.PI, 0] })),
+    ),
+  },
+];
+const cannonBatch: Batch = [
+  { geometry: place(barrel, { position: [0, 0, 0.105], rotation: forward }), material: midnight },
+  { geometry: place(collar, { position: [0, 0, 0.212], rotation: forward }), material: brass },
+  { geometry: place(nozzle, { position: [0, 0, 0.284], scale: [0.52, 0.52, 0.52] }), material: jetMat },
+];
+
+function attach(parent: THREE.Object3D, batch: Batch, x: number, y: number, z: number) {
+  const unit = new Unit(batch);
+  unit.position.set(x, y, z);
+  parent.add(unit);
+  return unit;
 }
 
 export function createRobot(): Robot {
-  const group = new THREE.Group();
-  const glow = part(group, shadowGeo, shadow, 0, 0.016, 0);
-  glow.rotation.x = -Math.PI / 2;
-  part(group, chassis, cobalt, 0, 0.325, 0).castShadow = true;
-  const core = part(group, badge, plasma, 0, 0.333, 0.16);
-  core.rotation.x = Math.PI / 2;
+  const group = new Unit(bodyBatch);
+  const glow = attach(group, blobBatch, 0, 0.016, 0);
   const face = new THREE.Group();
+  face.applyMatrix4(head);
   group.add(face);
-  face.position.y = 0.615;
-  face.rotation.x = -0.74;
-  part(face, helmet, ivory, 0, 0, 0).castShadow = true;
-  part(face, crest, cobalt, 0, 0.173, -0.03);
-  part(face, visor, glass, 0, -0.018, 0.153);
-  const eyes = [];
-  for (const side of [-1, 1]) {
-    const eye = part(face, slit, plasma, side * 0.105, -0.014, 0.235);
+  const eyes = [-1, 1].map(side => {
+    const eye = attach(face, eyeBatch, side * 0.105, -0.014, 0.235);
     eye.rotation.z = side * 0.31;
-    eyes.push(eye);
-    const horn = part(face, fin, brass, side * 0.247, 0.143, 0.01);
-    horn.rotation.z = -side * 0.46;
-    part(face, joint, cobalt, side * 0.237, -0.015, 0);
-    part(group, guard, ivory, side * 0.276, 0.424, -0.013).rotation.z = -side * 0.18;
-    part(group, joint, midnight, side * 0.12, 0.172, 0);
-    part(group, boot, midnight, side * 0.135, 0.087, 0.052);
-  }
-
-  // Twin thrusters are visible as the squad turns away from the player.
-  for (const side of [-1, 1]) {
-    const pod = part(group, collar, midnight, side * 0.145, 0.34, -0.17);
-    pod.scale.setScalar(0.78);
-    pod.rotation.x = -Math.PI / 2;
-    part(group, nozzle, plasma, side * 0.145, 0.34, -0.202).rotation.y = Math.PI;
-  }
-  const shield = new THREE.Group();
-  group.add(shield);
-  shield.position.set(-0.326, 0.333, 0.145);
-  shield.rotation.set(-0.71, -0.34, 0);
-  shield.scale.x = 0.82;
-  part(shield, plate, brass, 0, 0, 0).rotation.x = Math.PI / 2;
-  const inset = part(shield, plate, cobalt, 0, 0, 0.038);
-  inset.rotation.x = Math.PI / 2;
-  inset.scale.set(0.81, 0.55, 0.81);
-  part(shield, badge, ivory, 0, 0, 0.068).rotation.x = Math.PI / 2;
-
-  const cannon = new THREE.Group();
-  group.add(cannon);
-  cannon.position.set(0.334, 0.32, 0.055);
+    return eye;
+  });
+  const cannon = attach(group, cannonBatch, 0.334, 0.32, 0.055);
   cannon.rotation.x = -0.54;
-  part(cannon, barrel, midnight, 0, 0, 0.105).rotation.x = Math.PI / 2;
-  part(cannon, collar, brass, 0, 0, 0.212).rotation.x = Math.PI / 2;
-  const muzzle = part(cannon, nozzle, plasma, 0, 0, 0.282);
-  part(cannon, nozzle, jetMat, 0, 0, 0.284).scale.setScalar(0.52);
+  const muzzle = attach(cannon, muzzleBatch, 0, 0, 0.282);
 
-  return { group, glow, cannon, muzzle, eyes, baseY: 0, bobOffset: Math.random() * Math.PI * 2, state: 'idle' };
+  const robot: Robot = { group, glow, cannon, muzzle, eyes, baseY: 0, bobOffset: Math.random() * Math.PI * 2, state: 'idle' };
+  markSurplus(robot, false);
+  return robot;
 }
 
 export function markSurplus(robot: Robot, surplus: boolean) {
-  for (const eye of robot.eyes) eye.material = surplus ? warning : plasma;
-  robot.muzzle.material = surplus ? warning : plasma;
+  const tint = surplus ? warning : ready;
+  for (const eye of robot.eyes) eye.tint = tint;
+  robot.muzzle.tint = tint;
 }
 
 const boltCore = new THREE.CapsuleGeometry(0.041, 0.47, 3, 8);
 const boltAura = new THREE.CapsuleGeometry(0.084, 0.56, 3, 8);
 const aura = new THREE.MeshBasicMaterial({ color: 0x00bfff, transparent: true,
   opacity: 0.64, blending: THREE.AdditiveBlending, depthWrite: false });
+const boltBatch: Batch = [
+  { geometry: place(boltCore, { rotation: forward }), material: jetMat },
+  { geometry: place(boltAura, { rotation: forward }), material: aura, renderOrder: 2 },
+];
+const jetBatch: Batch = [
+  { geometry: merge(...mirrored(side => place(exhaust, { position: [side * 0.145, 0, -0.5], rotation: flat }))), material: plasma },
+  {
+    geometry: merge(...mirrored(side => place(exhaust, { position: [side * 0.145, 0, -0.5], rotation: flat, scale: [1.7, 1, 1.7] }))),
+    material: aura, renderOrder: 2,
+  },
+];
 
 export function launchRobot(robot: Robot, alien: Alien, slot: { x: number; z: number; scale: number }, start: number, index: number) {
-  const bolt = new THREE.Group();
-  part(bolt, boltCore, jetMat, 0, 0, 0).rotation.x = Math.PI / 2;
-  part(bolt, boltAura, aura, 0, 0, 0).rotation.x = Math.PI / 2;
+  const bolt = new Unit(boltBatch);
   bolt.visible = false;
   robot.group.parent!.add(bolt);
 
-  const jets = new THREE.Group();
-  jets.position.set(0, 0.34, -0.2);
-  for (const side of [-1, 1]) {
-    part(jets, exhaust, plasma, side * 0.145, 0, -0.5).rotation.x = -Math.PI / 2;
-    const plume = part(jets, exhaust, aura, side * 0.145, 0, -0.5);
-    plume.rotation.x = -Math.PI / 2;
-    plume.scale.set(1.7, 1, 1.7);
-  }
+  const jets = attach(robot.group, jetBatch, 0, 0.34, -0.2);
   jets.visible = false;
-  robot.group.add(jets);
 
   const target = alien.group.position.clone();
   target.y += 0.5 * alien.group.scale.x;
@@ -215,6 +249,7 @@ export function animateAttack(robot: Robot, now: number, reduced: boolean) {
 // ---------------------------------------------------------------------------
 export interface Alien {
   group: THREE.Group;
+  hover: THREE.Group;
   alive: boolean;
   hp: number;
   rowOffset: number;
@@ -244,91 +279,70 @@ const alienPupilMat = new THREE.MeshBasicMaterial({ color: 0x110b34 });
 const alienTipMat = new THREE.MeshBasicMaterial({ color: 0xffb345 });
 const alienHoverMat = new THREE.MeshBasicMaterial({ map: shadowMap, color: 0x0e032d, transparent: true, opacity: 0.83, depthWrite: false });
 
+const onEye = (geometry: THREE.BufferGeometry, x: number, width: number) =>
+  place(geometry, { position: [x, 0, 0], scale: [width, 1, 1] });
+
+// The belly and the hover shadow stay level while the face tilts.
+const alienBatch: Batch = [
+  { geometry: place(alienBodyGeo, { position: [0, 0.36, 0], scale: [0.78, 0.5, 0.78] }), material: alienBellyMat },
+];
+const hoverBatch: Batch = [{ geometry: place(alienHoverGeo, { rotation: flat }), material: alienHoverMat, renderOrder: 1 }];
+const faceBatch: Batch = [
+  // Squashed dome body, the only part that casts a shadow
+  { geometry: place(alienBodyGeo, { scale: [1.05, 0.92, 1] }), material: alienBodyMat, castShadow: true },
+  {
+    material: alienBodyMat,
+    geometry: merge(...mirrored(side => place(alienEarGeo, {
+      position: [0, 0.035, side * 0.35], rotation: [-side * 0.42, 0, 0], scale: [0.88, 0.64, 1.56],
+    }))),
+  },
+  {
+    material: alienDarkMat,
+    geometry: merge(...mirrored(side => place(alienAntennaStemGeo, {
+      position: [-0.02, 0.34, side * 0.145], rotation: [side * 0.5, 0, 0],
+    }))),
+  },
+  { geometry: merge(...mirrored(side => place(alienTipGeo, { position: [-0.02, 0.433, side * 0.198] }))), material: alienTipMat },
+];
+// The whole eye squashes when the alien blinks.
+const alienEyeBatch: Batch = [
+  { geometry: onEye(alienScleraGeo, 0.301, 0.59), material: alienScleraMat },
+  { geometry: onEye(alienIrisGeo, 0.37, 0.49), material: alienIrisMat },
+  { geometry: onEye(alienPupilGeo, 0.406, 0.45), material: alienPupilMat },
+  { geometry: place(glintGeo, { position: [0.444, 0.039, 0.035] }), material: jetMat },
+  { geometry: place(alienLidGeo, { position: [0.301, 0, 0], rotation: [0, Math.PI / 2, 0] }), material: alienDarkMat },
+];
+// The glowing tip moves with the tentacle while it wiggles.
+const tentacleBatches: Batch[] = [alienBodyMat, alienDarkMat].map(material => [
+  { geometry: alienTentacleGeo, material },
+  { geometry: place(alienTentacleTipGeo, { position: [0, -0.114, 0] }), material: alienTipMat },
+]);
+
 export function createAlien(): Alien {
-  const group = new THREE.Group();
+  const group = new Unit(alienBatch);
 
   // Tilt the creature toward the camera. The fins, eye and antennae
   // share this pivot while the tentacles move freely underneath it.
-  const face = new THREE.Group();
-  face.position.y = 0.52;
+  const face = attach(group, faceBatch, 0, 0.52, 0);
   face.rotation.z = 0.56;
-  group.add(face);
-  // Squashed dome body
-  const body = new THREE.Mesh(alienBodyGeo, alienBodyMat);
-  body.scale.set(1.05, 0.92, 1.0);
-  body.position.y = 0;
-  body.castShadow = true;
-  face.add(body);
-
-  // Lighter belly patch under the body
-  const belly = new THREE.Mesh(alienBodyGeo, alienBellyMat);
-  belly.scale.set(0.78, 0.5, 0.78);
-  belly.position.y = 0.36;
-  group.add(belly);
-
-  const eye = new THREE.Group();
-  face.add(eye);
-  group.userData.eye = eye;
-  const sclera = new THREE.Mesh(alienScleraGeo, alienScleraMat);
-  sclera.scale.x = 0.59;
-  sclera.position.x = 0.301;
-  eye.add(sclera);
-  const iris = new THREE.Mesh(alienIrisGeo, alienIrisMat);
-  iris.scale.x = 0.49;
-  iris.position.x = 0.37;
-  eye.add(iris);
-  const pupil = new THREE.Mesh(alienPupilGeo, alienPupilMat);
-  pupil.scale.x = 0.45;
-  pupil.position.x = 0.406;
-  eye.add(pupil);
-  const glint = new THREE.Mesh(glintGeo, jetMat);
-  glint.position.set(0.444, 0.039, 0.035);
-  eye.add(glint);
-  const lid = new THREE.Mesh(alienLidGeo, alienDarkMat);
-  lid.rotation.y = Math.PI / 2;
-  lid.position.x = 0.301;
-  eye.add(lid);
-
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(alienEarGeo, alienBodyMat);
-    ear.scale.set(0.88, 0.64, 1.56);
-    ear.rotation.x = -side * 0.42;
-    ear.position.set(0, 0.035, side * 0.35);
-    face.add(ear);
-    const stem = new THREE.Mesh(alienAntennaStemGeo, alienDarkMat);
-    stem.rotation.x = side * 0.5;
-    stem.position.set(-0.02, 0.34, side * 0.145);
-    face.add(stem);
-    const tip = new THREE.Mesh(alienTipGeo, alienTipMat);
-    tip.position.set(-0.02, 0.433, side * 0.198);
-    face.add(tip);
-  }
+  group.userData.eye = attach(face, alienEyeBatch, 0, 0, 0);
 
   // Six floating tentacles hanging under the body
-  const tentacles: Array<{ mesh: THREE.Mesh; phase: number }> = [];
+  const tentacles: Array<{ mesh: THREE.Object3D; phase: number }> = [];
   for (let i = 0; i < 6; i++) {
     const angle = (i / 6) * Math.PI * 2;
-    const tx = Math.cos(angle) * 0.198;
-    const tz = Math.sin(angle) * 0.206;
-    const tentacle = new THREE.Mesh(alienTentacleGeo, i % 2 === 0 ? alienBodyMat : alienDarkMat);
-    tentacle.position.set(tx, 0.24, tz);
-    const tip = new THREE.Mesh(alienTentacleTipGeo, alienTipMat);
-    tip.position.set(0, -0.114, 0);
-    tentacle.add(tip); // moves with the tentacle while it wiggles
-    group.add(tentacle);
+    const tentacle = attach(group, tentacleBatches[i % 2], Math.cos(angle) * 0.198, 0.24, Math.sin(angle) * 0.206);
     tentacles.push({ mesh: tentacle, phase: angle });
   }
 
   // Soft shadow under the hovering body
-  const hover = new THREE.Mesh(alienHoverGeo, alienHoverMat);
-  hover.rotation.x = -Math.PI / 2;
-  hover.position.y = 0.02;
-  group.add(hover);
+  const hover = attach(group, hoverBatch, 0, 0.02, 0);
 
   group.userData.tentacles = tentacles;
 
   return {
     group,
+    hover,
     alive: true,
     hp: 1,
     rowOffset: 0,

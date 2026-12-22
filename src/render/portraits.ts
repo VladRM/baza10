@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createBatches } from './batches';
 import { createAlien, createRobot } from './robots';
 
 // Reuse the in-game models for the menu artwork and the target icon. Draw
@@ -18,8 +19,11 @@ export function renderPortraits(renderer: THREE.WebGLRenderer, environment: THRE
   rim.position.set(1, 1, -2);
   scene.add(key, rim, new THREE.HemisphereLight(0xbdeaff, 0x605bb6, 1.1));
 
+  const batches = createBatches(scene, 1);
+
   function capture(model: THREE.Group, selector: string) {
     scene.add(model);
+    batches.sync(model);
     renderer.render(scene, camera);
     for (const canvas of document.querySelectorAll<HTMLCanvasElement>(selector)) {
       canvas.width = canvas.height = 300;
@@ -35,8 +39,8 @@ export function renderPortraits(renderer: THREE.WebGLRenderer, environment: THRE
   capture(robot.group, '.robot-art');
   const alien = createAlien();
   alien.group.rotation.y = -1.87;
-  alien.group.children.filter(child => child instanceof THREE.Mesh && child.material.transparent)
-    .forEach(child => child.visible = false);
+  alien.hover.visible = false;
   capture(alien.group, '.alien-art');
+  batches.dispose();
   renderer.setSize(size.x, size.y, false);
 }

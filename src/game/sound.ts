@@ -1,4 +1,4 @@
-import { startMusic } from './music';
+import { startMusic } from './music.ts';
 
 // Short synthesized effects. One cue per squad keeps the volume independent
 // of the size of the formation, even when 72 robots fire together.

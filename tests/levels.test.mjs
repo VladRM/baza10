@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { answerFeedback, fixedRows, guidedRect, formationIndex, segmentProblem, additionThroughTens, maxChange, limit, durations } from '../src/game/levels.ts';
-import { ALL_TARGETS, createWavePlan, createAdvancedWaves, VALUE_BUCKETS } from '../src/game/missions.ts';
+import { ALL_TARGETS, createWavePlan, createAdvancedWaves, createTargetSequence, VALUE_BUCKETS } from '../src/game/missions.ts';
 import { scoreWave } from '../src/game/scoring.ts';
 
 test('every guided problem can be solved from the bottom left within the board', () => {
@@ -25,8 +25,8 @@ test('segment problems alternate signs and stay reachable with two rows of ten',
 });
 
 test('time bonus includes all remaining seconds on longer difficulties', () => {
-  for (const seconds of Object.values(durations)) {
-    assert.equal(scoreWave(6, 6, seconds - 1, 0, 100).bonus, (seconds - 1) * 10);
+  for (const seconds of Object.values(durations).filter(Boolean)) {
+    assert.equal(scoreWave({ target: 6, count: 6, secondsLeft: seconds - 1, combo: 0, shield: 100 }).bonus, (seconds - 1) * 10);
   }
 });
 
@@ -89,7 +89,7 @@ test('drawing or resizing across the target never reveals a match or a surplus',
   for (const target of ALL_TARGETS) {
     for (let rows = 2; rows <= 8; rows++) {
       for (let cols = 2; cols <= 9; cols++) {
-        assert.deepEqual(answerFeedback('free', rows * cols, target, 'drawing'), {
+        assert.deepEqual(answerFeedback(rows * cols, target, 'drawing'), {
           visibleCount: '?', comparisonTarget: null, exact: false, extra: 0,
         });
       }
@@ -98,17 +98,15 @@ test('drawing or resizing across the target never reveals a match or a surplus',
 });
 
 test('a wrong multiplication shows the chosen product without revealing the correct boundary', () => {
-  for (const mode of ['guided', 'free']) {
-    for (const count of [6, 12, 27]) {
-      assert.deepEqual(answerFeedback(mode, count, 9, 'choosing'), {
-        visibleCount: String(count), comparisonTarget: null, exact: false, extra: 0,
-      });
-    }
-    assert.equal(answerFeedback(mode, 9, 9, 'locked').exact, true);
-    const expired = answerFeedback(mode, 12, 9, 'locked');
-    assert.equal(expired.comparisonTarget, 9);
-    assert.equal(expired.extra, 3);
+  for (const count of [6, 12, 27]) {
+    assert.deepEqual(answerFeedback(count, 9, 'choosing'), {
+      visibleCount: String(count), comparisonTarget: null, exact: false, extra: 0,
+    });
   }
+  assert.equal(answerFeedback(9, 9, 'locked').exact, true);
+  const expired = answerFeedback(12, 9, 'locked');
+  assert.equal(expired.comparisonTarget, 9);
+  assert.equal(expired.extra, 3);
 });
 
 test('addition and subtraction show only the attempted quantity until the wave locks', () => {
@@ -116,21 +114,39 @@ test('addition and subtraction show only the attempted quantity until the wave l
     const sign = Math.sign(target - initial);
     for (let amount = 0; amount <= maxChange; amount++) {
       const current = initial + amount * sign;
-      assert.deepEqual(answerFeedback('segments', current, target, 'choosing'), {
+      assert.deepEqual(answerFeedback(current, target, 'choosing'), {
         visibleCount: String(current), comparisonTarget: null, exact: false, extra: 0,
       });
     }
-    assert.equal(answerFeedback('segments', target, target, 'locked').exact, true);
-    assert.equal(answerFeedback('segments', target + 2, target, 'locked').extra, 2);
+    assert.equal(answerFeedback(target, target, 'locked').exact, true);
+    assert.equal(answerFeedback(target + 2, target, 'locked').extra, 2);
   }
 });
 
 test('team proposals cannot trigger a comparison before distribution', () => {
   for (const count of [0, 3, 6, 24]) {
-    const view = answerFeedback('division', count, 6, 'choosing');
+    const view = answerFeedback(count, 6, 'choosing');
     assert.equal(view.comparisonTarget, null);
     assert.equal(view.exact, false);
     assert.equal(view.extra, 0);
   }
-  assert.equal(answerFeedback('division', 6, 6, 'locked').exact, true);
+  assert.equal(answerFeedback(6, 6, 'locked').exact, true);
+});
+
+test('the target sequence postpones a target that a review has just used', () => {
+  for (let i = 0; i < 50; i++) {
+    const targetAt = createTargetSequence();
+    const seen = [];
+    let previous;
+    for (let step = 1; step <= ALL_TARGETS.length; step++) {
+      // The worst case: a review before every other step plays the planned target.
+      if (step % 2) previous = targetAt(step);
+      const target = targetAt(step, previous);
+      assert.notEqual(target, previous);
+      seen.push(target);
+      previous = target;
+    }
+    assert.ok(seen.every(target => ALL_TARGETS.includes(target)));
+    assert.ok(new Set(seen).size >= ALL_TARGETS.length - 1);
+  }
 });

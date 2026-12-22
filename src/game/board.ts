@@ -34,6 +34,11 @@ export function cellAt(x: number, z: number, dragging: boolean): PadCell | null 
   };
 }
 
+// World position of a cell's center on the board plane.
+export function cellCenter(row: number, col: number) {
+  return { x: PAD_CENTER_X + GRID_ORIGIN_X + col * CELL_SIZE, z: PAD_CENTER_Z + GRID_FAR_Z + row * CELL_SIZE };
+}
+
 export type Corner = 'nw' | 'ne' | 'se' | 'sw';
 export const corners: Corner[] = ['nw', 'ne', 'se', 'sw'];
 

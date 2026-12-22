@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approachProgress, approachZ, ALIEN_STOP_Z } from '../src/game/approach.ts';
+import { approachProgress, approachZ, waveProgress, ALIEN_STOP_Z } from '../src/game/approach.ts';
 
 test('the front rank reaches the defense line at the same time on every screen', () => {
   for (const spawn of [-5.5, -12, -20]) {
@@ -22,4 +22,23 @@ test('resizing preserves progress, including the faster approach in later waves'
   const displacement = approachZ(-18, 3, progress) - approachZ(-10, 3, progress);
   assert.ok(Math.abs(displacement + 4) < 1e-10);
   assert.equal(approachProgress(30, 9.3), 1);
+});
+
+test('timed waves cover the same lane at every speed', () => {
+  for (const duration of [30, 15, 10]) {
+    assert.equal(waveProgress(1, 0, duration), 0);
+    assert.equal(waveProgress(1, duration, duration), 1);
+  }
+});
+
+test('without a timer the aliens drift halfway and hover there', () => {
+  let previous = 0;
+  for (let second = 1; second <= 12; second++) {
+    const progress = waveProgress(5, second, null);
+    assert.ok(progress > previous && progress <= 0.5);
+    previous = progress;
+  }
+  assert.equal(previous, 0.5);
+  assert.equal(waveProgress(5, 3600, null), 0.5);
+  assert.equal(waveProgress(5, 0, null), 0);
 });

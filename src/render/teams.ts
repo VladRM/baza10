@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { MAX_COLS, MAX_ROWS, PAD_CENTER_X, PAD_CENTER_Z, PAD_Y } from '../game/board';
-import { maxTeams, maxTeamSize, teamSlot, ungroupedRows } from '../game/division';
-import { createRobot, type Robot } from './robots';
-import type { SceneContext } from './scene';
+import { MAX_COLS, MAX_ROWS, PAD_CENTER_X, PAD_CENTER_Z, PAD_Y } from '../game/board.ts';
+import { maxTeams, maxTeamSize, teamSlot, ungroupedRows } from '../game/division.ts';
+import type { Robot } from './robots.ts';
+import type { SceneContext } from './scene.ts';
 
 type Project = (col: number, row: number) => { x: number; y: number };
 const colors = ['#65e0ff', '#ffd17c', '#b69bff', '#7fe4ac', '#ff99b8'];
@@ -91,7 +91,7 @@ export function createTeams(ctx: SceneContext, project: Project, choose: (size: 
     });
   }
 
-  function prepare(robots: Robot[], target: number, teams: number) {
+  function prepare(addRobot: () => Robot, target: number, teams: number) {
     count = teams;
     size = 0;
     started = null;
@@ -103,13 +103,11 @@ export function createTeams(ctx: SceneContext, project: Project, choose: (size: 
     rows.forEach((width, line) => {
       const row = 1.43 + (line - (rows.length - 1) / 2) * spacing;
       for (let i = 0; i < width; i++) {
-        const robot = createRobot();
+        const robot = addRobot();
         const col = MAX_COLS / 2 + (i - (width - 1) / 2) * pitch;
         robot.group.position.copy(position(col, row));
         robot.baseY = robot.group.position.y;
         robot.group.scale.setScalar(Math.min(0.8, spacing * 0.83, pitch * 0.9));
-        robots.push(robot);
-        ctx.robotGroup.add(robot.group);
       }
     });
     buttons.forEach(button => button.classList.remove('incorrect', 'correct'));

@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Baza 10: Echipa de Clone</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
     <div id="app">
@@ -31,10 +28,10 @@
             <div class="pill">
               <span class="pill-label">SCOR</span>
               <span id="score-value" class="pill-value">0</span>
-              <span class="time-badge" title="Bonus de timp pentru un raspuns exact"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M9 0 1 11h6l-1 9L16 7h-6l1-7Z"/></svg><span id="time-bonus">+120</span></span>
+              <span class="time-badge" title="Bonus de timp pentru un răspuns exact"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M9 0 1 11h6l-1 9L16 7h-6l1-7Z"/></svg><span id="time-bonus">+120</span></span>
             </div>
             <div class="game-actions">
-              <button id="music-btn" aria-label="Muzica" aria-pressed="true">
+              <button id="music-btn" aria-label="Muzică" aria-pressed="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5v10a4 3.25 0 1 0 2 3V9l9-2v6a4 3.25 0 1 0 2 3V2Z"/>
                   <path class="sound-off" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
@@ -49,7 +46,7 @@
                   </g>
                 </svg>
               </button>
-              <button id="pause-btn" title="Pauza (Esc)" aria-label="Pauza">
+              <button id="pause-btn" title="Pauză (Esc)" aria-label="Pauză">
                 <svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>
               </button>
               <button id="home-btn" title="Meniu principal" aria-label="Meniu principal">
@@ -69,6 +66,7 @@
             <span class="robot-label">ROBOȚI</span>
             <div id="progress-label"><span id="current-count">0</span> / <span id="target-count">4</span></div>
           </div>
+          <div id="review-hint" role="status"></div>
         </div>
         <div id="base-health" class="shield-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z" fill="currentColor"/><path d="M12 5 6 8v3q0 5 6 8Z" fill="#227698"/></svg>
@@ -83,9 +81,9 @@
         <div id="hangars" hidden aria-hidden="true"></div>
         <div id="segments" hidden>
           <div id="sum"></div>
-          <div id="team-sizes" role="group" aria-label="Roboti in fiecare echipa" hidden></div>
+          <div id="team-sizes" role="group" aria-label="Roboți în fiecare echipă" hidden></div>
           <div id="group-picker">
-            <div id="tray" role="group" aria-label="Alege cate unitati"></div>
+            <div id="tray" role="group" aria-label="Alege câte unități"></div>
           </div>
         </div>
         <div id="readout" role="status" aria-atomic="true">
@@ -102,9 +100,9 @@
 
         <dialog id="pause-dialog" aria-labelledby="pause-heading">
           <div class="title-emblem" aria-hidden="true">10</div>
-          <h2 id="pause-heading">Pauza</h2>
+          <h2 id="pause-heading">Pauză</h2>
           <p id="pause-info"></p>
-          <button id="resume-btn" class="next-btn" autofocus>Continua</button>
+          <button id="resume-btn" class="next-btn" autofocus>Continuă</button>
           <button id="menu-btn" class="secondary-btn">Meniu principal</button>
         </dialog>
         <div id="start-overlay" class="overlay overlay-title">
@@ -114,25 +112,32 @@
             <div class="title-emblem" aria-hidden="true"><span>10</span></div>
             <div class="title-kicker">ECHIPA DE CLONE</div>
             <h1 class="title-logo">BAZA <span>10</span></h1>
-            <p class="title-tagline">Apara baza!<br><b>Un robot pentru fiecare extraterestru.</b></p>
+            <p class="title-tagline">Apără baza!<br><b>Un robot pentru fiecare extraterestru.</b></p>
             <fieldset class="choices" id="modes">
               <legend>Alege misiunea</legend>
-              <label><input type="radio" name="mode" value="segments" checked><span><b>+ / −</b>Adunari si scaderi</span></label>
-              <label><input type="radio" name="mode" value="guided"><span><b>3 × ?</b>Inmultire ghidata</span></label>
-              <label><input type="radio" name="mode" value="free"><span><b>? × ?</b>Inmultire libera</span></label>
-              <label><input type="radio" name="mode" value="division"><span><b>12 : 3</b>Impartire in echipe</span></label>
+              <label><input type="radio" name="mode" value="segments" checked><span><b>+ / −</b>Adunări și scăderi</span></label>
+              <label><input type="radio" name="mode" value="guided"><span><b>3 × ?</b>Înmulțire ghidată</span></label>
+              <label><input type="radio" name="mode" value="free"><span><b>? × ?</b>Înmulțire liberă</span></label>
+              <label><input type="radio" name="mode" value="division"><span><b>12 : 3</b>Împărțire în echipe</span></label>
             </fieldset>
             <p id="lesson" aria-live="polite"></p>
             <fieldset class="choices" id="difficulty">
               <legend>Timp pe val</legend>
-              <label><input type="radio" name="time" value="easy"><span>Usor · 30 s</span></label>
-              <label><input type="radio" name="time" value="medium" checked><span>Mediu · 15 s</span></label>
-              <label><input type="radio" name="time" value="hard"><span>Greu · 10 s</span></label>
+              <label><input type="radio" name="time" value="easy"><span>Ușor <small>30 s</small></span></label>
+              <label><input type="radio" name="time" value="medium" checked><span>Mediu <small>15 s</small></span></label>
+              <label><input type="radio" name="time" value="hard"><span>Greu <small>10 s</small></span></label>
+              <label><input type="radio" name="time" value="none"><span>Fără timp <small aria-hidden="true">∞</small></span></label>
             </fieldset>
-            <details class="rules"><summary>Cum apar baza?</summary>
+            <div id="menu-progress" aria-live="polite">
+              <p id="menu-best" hidden></p>
+              <p id="menu-practice" hidden></p>
+            </div>
+            <details class="rules"><summary>Cum apăr baza?</summary>
               <p id="example"></p>
               <p id="answer-penalty"></p>
-              <p>La numarul exact, robotii pornesc singuri. Fiecare secunda ramasa aduce 10 puncte. La finalul timpului, robotii in plus consuma scutul, iar extraterestrii ramasi lovesc baza.</p>
+              <p>La numărul exact, roboții pornesc singuri. Fiecare secundă rămasă aduce 10 puncte. La finalul timpului, roboții în plus consumă scutul, iar extratereștrii rămași lovesc baza.</p>
+              <p>Fără timp, extratereștrii te așteaptă. Nu primești bonus de viteză.</p>
+              <p>Exercițiile greșite revin după câteva valuri.</p>
             </details>
             <button id="start-btn" class="next-btn start-btn">START</button>
 
@@ -144,8 +149,13 @@
             <div id="result-emoji" class="result-emoji">🏆</div>
             <div id="result-title" class="result-title">Baza a căzut!</div>
             <div id="result-detail" class="result-detail">Scor: 320</div>
+            <div id="result-best" hidden></div>
             <div id="result-sub" class="result-sub">Ai apărat baza ca un adevărat comandant.</div>
             <div id="result-stats" class="result-stats"></div>
+            <section id="result-review" aria-labelledby="result-review-title" hidden>
+              <h2 id="result-review-title">De exersat</h2>
+              <ul id="result-missed"></ul>
+            </section>
             <button id="next-btn" class="next-btn">Joacă din nou</button>
             <button id="result-menu" class="secondary-btn">Meniu principal</button>
           </div>
